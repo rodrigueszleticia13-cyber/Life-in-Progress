@@ -1,0 +1,23 @@
+LIFE IN PROGRESS — PACOTE PWA
+
+Este pacote usa o index.html mais recente enviado nesta conversa e prepara o site para instalação como aplicativo web (PWA), com ícone off-white + vinho.
+
+ARQUIVOS
+- index.html: versão mais recente do site.
+- manifest.webmanifest: nome, aparência e comportamento de instalação.
+- sw.js: cache básico da estrutura do app; APIs e dados do Supabase/Google não são armazenados offline.
+- icon-180.png, icon-192.png, icon-512.png: ícones do aplicativo.
+
+PUBLICAÇÃO
+1. Abra o repositório GitHub Pages do Life in Progress.
+2. Faça upload/substitua os arquivos na mesma pasta em que está o index.html atual (raiz do site): index.html, manifest.webmanifest, sw.js e os três ícones.
+3. Aguarde o GitHub Pages publicar.
+4. iPhone: abra o site no Safari > Compartilhar > Adicionar à Tela de Início.
+5. Mac: no Safari, use Arquivo > Adicionar ao Dock (ou Compartilhar > Adicionar ao Dock, conforme a versão do macOS).
+
+IMPORTANTE
+- O pacote não publica automaticamente no GitHub; é necessário enviar os arquivos ao repositório.
+- O PWA precisa ser servido por HTTPS (GitHub Pages já usa HTTPS).
+- O app mantém Supabase como backend e usa a conexão direta do Google Calendar somente quando solicitada pelo usuário. Não inicia conexão do Google automaticamente ao carregar a página.
+- A estrutura pode abrir em cache sem internet, mas login, Supabase, Google Calendar e conteúdo remoto exigem conexão.
+- Não é um app nativo da App Store; é um PWA instalável gratuitamente.
