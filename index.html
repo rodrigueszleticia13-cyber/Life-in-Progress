@@ -584,7 +584,7 @@ const A={
  newEvent:id=>eventForm({date:id||today()}),newSubjectEvent:id=>{const sub=(D.study?.subjects||[]).find(x=>x.id===id);if(sub)eventForm({date:today(),subject:sub.name,type:'Assignment'})},
  editEvent:id=>{const e=events().find(x=>x.id===id);if(e)eventForm(e)},
  evDone:id=>patch('events','list',id,e=>(e.done=!e.done,e)),
- sync:()=>loadGoogle(true),
+ sync:async()=>{try{if(!gToken||Date.now()>gTokenExp)await googleConnect();await loadGoogle(true)}catch(e){console.error(e);toast(gErr(e))}},
  connectGoogle:async()=>{try{await googleConnect();toast('Google Calendar connected.');if(calId())loadGoogle(true);else A.pickCal()}catch(e){console.error(e);toast(gErr(e))}},
  pickCal:async()=>{try{let list;if(mcp){const res=await mcp.callTool(GC,'list_calendars',{pageSize:250},{cache:false});list=(res.payload||{}).calendars||(res.payload||{}).items||[]}else{const res=await googleApi('users/me/calendarList?maxResults=250');list=res.items||[]}calendars=list;
    if(!calendars.length)return toast('No calendars found.');
