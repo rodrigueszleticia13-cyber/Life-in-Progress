@@ -4,8 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Life in Progress</title>
-<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..600;1,6..96,400..600&family=Caveat:wght@400;600&family=DM+Sans:opsz,wght@9..40,400;0,600;1,400;1,600&display=swap" rel="stylesheet">
-<script src="https://accounts.google.com/gsi/client" async defer></script>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..600;1,6..96,400..600&family=Caveat:wght@400;600&family=DM+Sans:opsz,wght@9..40,400..600&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f4eee8;--card:#fdfaf6;--ink:#231c1e;--mute:#756870;--line:#e2d5cf;--accent:#6e1f35;--on:#fdf8f4;--navy:#24324f;--soft:#eee3dd;--rose:#e8c9cd;--sage:#c9d3c3;--blue:#c5d1e0;--lilac:#d8cde0;--shadow:0 1px 2px rgba(60,30,40,.06),0 10px 30px -14px rgba(60,30,40,.22)}
 @media (prefers-color-scheme:dark){:root{--bg:#131013;--card:#1e191d;--ink:#f1e8e3;--mute:#ad9fa6;--line:#383036;--accent:#d17a91;--on:#1b0d12;--navy:#a3b4da;--soft:#2a2329;--rose:#4d2b36;--sage:#2f3d31;--blue:#27344a;--lilac:#392f45;--shadow:0 12px 30px -16px #000}}
@@ -30,7 +29,7 @@ nav a:hover{transform:translateY(-2px)}nav a.on{background:var(--accent);border-
 .cover .art{position:absolute;right:20px;top:50%;transform:translateY(-50%);width:230px;height:190px;color:var(--ink);opacity:.5;pointer-events:none}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px;margin-bottom:18px;align-items:start}
 .card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px;min-width:0;box-shadow:var(--shadow)}
-.full{margin-bottom:18px}.small{font-size:11px;padding:5px 11px}
+.full{margin-bottom:18px}
 .head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}.head h3{margin:0}
 .card>.head h3::before{content:'✦';font-style:normal;font-size:12px;color:var(--accent);margin-right:8px;vertical-align:3px}
 button,.btn{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:7px 15px;border-radius:30px;cursor:pointer;text-decoration:none;transition:transform .18s,border-color .18s}
@@ -143,7 +142,7 @@ footer{text-align:center;margin-top:30px}
 <script>
 "use strict";
 /* ===== Your own site (GitHub Pages): paste the two values from Supabase here. Leave empty inside Claude. ===== */
-const SUPABASE={url:'https://smyrlxoyraiyrekhxoql.supabase.co',key:'sb_publishable_IuA2PjZnG1bQeCAnX9oREQ_KS6RAN5H'};
+const SUPABASE={url:'',key:''};
 /* Optional but recommended: free TMDB key (themoviedb.org) = cover, synopsis in Portuguese, genre and where to watch in Brazil, from the title only. */
 const TMDB_KEY='';
 const $=s=>document.querySelector(s);
@@ -170,7 +169,7 @@ const SHARED=['body','weights','gym','water'];
 const DOCS=['done','settings','events','study','chores','todos','shows','books','cats','me','measures','diaryMeta'];
 const COLS=['recipes','wishes','diary','photos','memories','board','art'];
 const D={},C={},ready={};
-let db=null,dl=null,me=null,owner=false,local=false,loadWarn=false;
+let db=null,mcp=null,dl=null,me=null,owner=false,local=false,loadWarn=false;
 const queues={},pending={};
 const path=n=>SHARED.includes(n)?'shared/'+n:'data/users/'+me+'/'+n;
 const colPath=n=>'data/users/'+me+'/'+n+'/items';
@@ -206,7 +205,7 @@ function form(title,fields,vals,onSave,onDelete){
     return `<label>${f.l}<input ${a} type="${f.t||'text'}" value="${esc(v)}" ${f.t==='number'?`step="any" min="0" ${f.max?`max="${f.max}"`:''}`:''}></label>`}).join('');
   d.innerHTML=`<h3>${esc(title)}</h3><form>${h}<div class="actions">${onDelete?'<button type="button" class="del">Delete</button>':''}<button type="button" class="x">Cancel</button><button class="pri">Save</button></div></form>`;
   d.querySelector('.x').onclick=()=>d.close();
-  const fb=d.querySelector('.fbtn');if(fb)fb.onclick=async()=>{const el=d.querySelector('form').elements,g=n=>el.namedItem(n),q=g('title').value.trim(),box=d.querySelector('.fres');if(!q){box.textContent='Type the title first.';return}box.textContent='Searching…';const r=await lookup(g('type')?g('type').value:'Book',q,g('author')?g('author').value.trim():'');if(!r.length){box.textContent='Nothing found. Check the spelling, or add your own photo below.';return}
+  const fb=d.querySelector('.fbtn');if(fb)fb.onclick=async()=>{const el=d.querySelector('form').elements,g=n=>el.namedItem(n),q=g('title').value.trim(),box=d.querySelector('.fres');if(!q){box.textContent='Type the title first.';return}box.textContent='Searching…';const r=await lookup(g('type')?g('type').value:'Book',q);if(!r.length){box.textContent='Nothing found. Check the spelling, or add your own photo below.';return}
     box.innerHTML=r.map((x,i)=>`<button type="button" class="res" data-i="${i}">${x.cover?`<img src="${esc(x.cover)}" alt="">`:''}<span>${esc(x.title)}<small>${esc([x.author,x.year].filter(Boolean).join(' · '))}</small></span></button>`).join('');
     box.onclick=ev=>{const b=ev.target.closest('.res');if(!b)return;const x=r[b.dataset.i];['title',...FILL].forEach(k=>{const i=g(k);if(i&&x[k]!==undefined&&x[k]!=='')i.value=String(x[k])});box.textContent='Selected: '+x.title}};
   const del=d.querySelector('.del');if(del)del.onclick=()=>{if(del.dataset.sure){d.close();onDelete()}else{del.dataset.sure=1;del.textContent='Click again to delete'}};
@@ -256,86 +255,48 @@ function gymBlock(){const w=gymWeek(weekStart(today())),did=((D.gym||{}).d||{})[
 
 /* ---------- state ---------- */
 let tab='today',calM=new Date(),gymM=new Date(),selDay=today();
-const filt={culture:'series',done:'week',showS:'All',showP:'All',bookS:'want',bookF:'All',recipe:'All',wish:'All',me:'self'};
-let gState='idle',calendars=null,gToken='',gTokenExpiry=0,gTokenClient=null,diaryKey=null,diaryPlain={},diaryTimer=null;
-const GOOGLE_CLIENT_ID='659934541228-h9dj75emq5ci8l5u6sq784q3glbg037l.apps.googleusercontent.com';
-const GOOGLE_SCOPE='https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.readonly';
-const googleReady=()=>!!gToken&&Date.now()<gTokenExpiry-60000;
+const filt={culture:'shows',done:'week',showS:'All',showP:'All',bookS:'want',bookF:'All',recipe:'All',wish:'All',me:'self'};
+let gEvents=[],gState='idle',gKey='',calendars=null,diaryKey=null,diaryPlain={},diaryTimer=null;
 
 /* ---------- events & calendar ---------- */
 const events=()=>(D.events||{}).list||[];
 const calId=()=>(D.settings||{}).calendarId||'';
-function allEvents(){return events().slice().sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')))}
-function googleConnect(){return new Promise((resolve,reject)=>{
-  if(googleReady()){resolve(gToken);return}
-  const started=Date.now();
-  const start=()=>{
-    if(!window.google?.accounts?.oauth2){if(Date.now()-started>10000){reject(new Error('Google sign-in could not load. Check your internet connection.'));return}setTimeout(start,150);return}
-    try{
-      gTokenClient=google.accounts.oauth2.initTokenClient({client_id:GOOGLE_CLIENT_ID,scope:GOOGLE_SCOPE,callback:response=>{
-        if(response.error){reject(new Error(response.error_description||response.error));return}
-        gToken=response.access_token||'';gTokenExpiry=Date.now()+(Number(response.expires_in)||3600)*1000;gState='connected';resolve(gToken);
-      },error_callback:error=>reject(new Error(error?.message||'Google authorization was cancelled.'))});
-      gTokenClient.requestAccessToken({prompt:''});
-    }catch(e){reject(e)}
-  };start();
-})}
-async function googleApi(path,method='GET',body){
-  if(!googleReady())throw new Error('Reconnect your Google account using the Connect Google button.');
-  const r=await fetch('https://www.googleapis.com/calendar/v3/'+path,{method,headers:{Authorization:'Bearer '+gToken,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
-  const data=await r.json().catch(()=>({}));
-  if(!r.ok){const e=new Error(data.error?.message||'Google Calendar request failed ('+r.status+').');e.status=r.status;throw e}
-  return data;
-}
-async function chooseGoogleCalendar(){
-  const data=await googleApi('users/me/calendarList?maxResults=250');calendars=data.items||[];
-  if(!calendars.length)throw new Error('No Google calendars were found in this account.');
-  form('Choose calendar',[{k:'calendarId',l:'Calendar for Life in Progress',t:'select',o:calendars.map(c=>[c.id,c.summary||c.id])}],{calendarId:calId()||'primary'},o=>{
-    const selected=calendars.find(c=>c.id===o.calendarId);
-    save('settings',{...doc('settings'),calendarId:o.calendarId,calendarName:selected?.summary||''});
-    toast('Google Calendar connected. Only events from this site will be sent there.');
-    setTimeout(()=>syncGoogleCalendar(),150);
-  });
-}
-async function pushGoogleEvent(item){
-  if(!owner||!calId()||!googleReady())return false;
-  const timed=!!item.time;
-  const start=timed?{dateTime:item.date+'T'+item.time+':00',timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone}:{date:item.date};
-  let end;
-  if(timed){const d=new Date(item.date+'T'+item.time+':00');d.setHours(d.getHours()+1);end={dateTime:iso(d)+'T'+pad(d.getHours())+':'+pad(d.getMinutes())+':00',timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone}}
-  else end={date:add(item.date,1)};
-  const body={summary:item.title,description:[item.subject?'Subject: '+item.subject:'',item.notes||''].filter(Boolean).join('\n'),start,end};
-  try{
-    const cid=encodeURIComponent(calId());
-    const result=item.gid?await googleApi('calendars/'+cid+'/events/'+encodeURIComponent(item.gid),'PATCH',body):await googleApi('calendars/'+cid+'/events','POST',body);
-    item.gid=result.id||item.gid;item.cal=calId();
-    const L=events().map(e=>e.id===item.id?item:e);save('events',{list:L});return true;
-  }catch(e){console.error(e);gState=e.message;toast('Saved on the site, but could not sync to Google. '+e.message);return false}
-}
-async function syncGoogleCalendar(){
-  if(!googleReady()){
-    try{await googleConnect()}catch(e){console.error(e);toast('Google connection was not completed. '+e.message);return}
-  }
-  if(!calId()){try{await chooseGoogleCalendar()}catch(e){console.error(e);toast(e.message)}return}
-  gState='syncing';let ok=0,failed=0;
-  const settings=doc('settings'),pendingDeletes=[...(settings.googleDeleteQueue||[])],stillPending=[];
-  for(const item of pendingDeletes){try{await googleApi('calendars/'+encodeURIComponent(item.cal||calId())+'/events/'+encodeURIComponent(item.gid),'DELETE')}catch(e){if(e.status!==404)stillPending.push(item)}}
-  save('settings',{...settings,googleDeleteQueue:stillPending});
-  for(const e of events()){if(await pushGoogleEvent({...e}))ok++;else failed++}
-  gState=failed?'partial':'done';toast(ok+' site event(s) sent to Google Calendar.'+(failed?' '+failed+' could not be synchronized.':''));render();
+function allEvents(){const mine=events(),ids=new Set(mine.map(e=>e.gid).filter(Boolean));return mine.concat(gEvents.filter(g=>!ids.has(g.gid))).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')))}
+const GC='Google Calendar';
+function gErr(e){const c=e&&e.code;return c==='server_not_connected'||c==='needs_reauth'?'Connect Google Calendar in claude.ai Settings → Connectors.':c==='not_in_manifest'||c==='approval_required'?'Google Calendar access was not allowed for this page.':'Google Calendar did not respond. Try again.'}
+async function loadGoogle(force){
+  if(!owner||!mcp||!D.settings?.calendarId)return;
+  const key=calId()+iso(new Date(calM.getFullYear(),calM.getMonth(),1));
+  if(!force&&key===gKey)return;gKey=key;gState='loading';later();
+  const now=today(),mStart=iso(new Date(calM.getFullYear(),calM.getMonth(),1)),mEnd=iso(new Date(calM.getFullYear(),calM.getMonth()+2,1));
+  const ranges=[[mStart,mEnd]];if(now<mStart||add(now,14)>mEnd)ranges.push([now,add(now,15)]);
+  try{const found={};
+    for(const [a,b] of ranges){let tok;do{const input={calendarId:calId(),startTime:a+'T00:00:00',endTime:b+'T00:00:00',pageSize:250,orderBy:'startTime'};if(tok)input.pageToken=tok;
+      const res=await mcp.callTool(GC,'list_events',input,{cache:false});const p=res.payload||{};
+      (p.events||p.items||[]).forEach(ev=>{const s=ev.start||{},raw=s.dateTime||s.date||(typeof s==='string'?s:'');if(!raw||ev.status==='cancelled')return;let date=raw.slice(0,10),time='';if(raw.length>10&&!ev.allDay){const dt=new Date(raw);if(!isNaN(dt)){date=iso(dt);time=pad(dt.getHours())+':'+pad(dt.getMinutes())}}found[ev.id]={gid:ev.id,title:ev.summary||'(no title)',date,time,google:true}});
+      tok=p.nextPageToken}while(tok)}
+    gEvents=Object.values(found);gState='ok';
+  }catch(e){console.error(e);gState=gErr(e);gEvents=[]}
+  later();
 }
 function eventForm(ev){
   const isNew=!ev.id,subs=((D.study||{}).subjects||[]).map(s=>s.name);
   const fields=[{k:'title',l:'Title',req:1},{k:'type',l:'Type',t:'select',o:['Class','Assignment','Exam','Appointment','Personal']},{k:'subject',l:'Subject',t:'select',o:[['','—'],...subs.map(s=>[s,s])]},{k:'date',l:'Date',t:'date',req:1},{k:'time',l:'Time (optional)',t:'time'},{k:'notes',l:'Notes',t:'area',rows:3}];
-  form(isNew?'New event':'Edit event',fields,ev,o=>{
-    const item={...o,id:o.id||uid()};const L=events().filter(e=>e.id!==item.id);L.push(item);save('events',{list:L});
-    if(googleReady()&&calId())setTimeout(()=>pushGoogleEvent(item),100);
+  if(isNew&&mcp&&calId())fields.push({k:'toGoogle',l:'Also add to my Google Calendar',t:'check',d:true});
+  form(isNew?'New event':'Edit event',fields,ev,async o=>{
+    const {toGoogle,...item}=o;item.id=item.id||uid();
+    if(toGoogle){const t=item.time,start=item.date+'T'+(t||'00:00')+':00';let end;if(t){const d=new Date(start);d.setHours(d.getHours()+1);end=iso(d)+'T'+pad(d.getHours())+':'+pad(d.getMinutes())+':00'}else end=add(item.date,1)+'T00:00:00';
+      try{const input={calendarId:calId(),summary:item.title,description:esc(item.notes||''),startTime:start,endTime:end,allDay:!t,notificationLevel:'NONE'};if(t)input.timeZone=Intl.DateTimeFormat().resolvedOptions().timeZone;
+        const res=await mcp.callTool(GC,'create_event',input);const p=res.payload||{};item.gid=p.id||(p.event||{}).id||'';item.cal=calId()}
+      catch(e){console.error(e);toast('Saved here, but not confirmed in Google. Check your calendar before retrying. '+gErr(e))}}
+    else if(!isNew&&item.gid&&mcp&&(item.title!==ev.title||item.date!==ev.date||item.time!==ev.time))toast('Changed here only. Update the Google Calendar copy too.');
+    const L=events().filter(e=>e.id!==item.id);L.push(item);save('events',{list:L});if(toGoogle)setTimeout(()=>loadGoogle(true),600)
   },isNew?null:async()=>{save('events',{list:events().filter(e=>e.id!==ev.id)});
-    if(ev.gid){if(googleReady()&&calId()){try{await googleApi('calendars/'+encodeURIComponent(ev.cal||calId())+'/events/'+encodeURIComponent(ev.gid),'DELETE')}catch(e){const st=doc('settings'),q=[...(st.googleDeleteQueue||[]),{gid:ev.gid,cal:ev.cal||calId()}];save('settings',{...st,googleDeleteQueue:q});toast('Deleted on the site. Google will retry the deletion next time you sync.')}}else{const st=doc('settings'),q=[...(st.googleDeleteQueue||[]),{gid:ev.gid,cal:ev.cal||calId()}];save('settings',{...st,googleDeleteQueue:q});toast('Deleted on the site. Google will remove it next time you connect and sync.')}} });
+    if(ev.gid&&mcp){try{await mcp.callTool(GC,'delete_event',{calendarId:ev.cal||calId(),eventId:ev.gid,notificationLevel:'NONE'});gEvents=gEvents.filter(g=>g.gid!==ev.gid);later()}catch(e){toast('Removed here. Delete it in Google Calendar manually.')}}});
 }
 function eventRow(e,showDate){const body=`<div class="grow"><div class="${e.done?'done':''}">${esc(e.title)}</div><div class="sm">${[showDate?fmt(e.date,{weekday:'short',day:'numeric',month:'short'}):'',e.time,e.subject].filter(Boolean).map(esc).join(' · ')}</div></div>`;
   const chk=owner&&(e.type==='Assignment'||e.type==='Exam')?`<input type="checkbox" data-a="evDone" data-id="${e.id}" ${e.done?'checked':''} aria-label="Done">`:'';
-  return `<div class="row">${chk}${body}<span class="tag">${esc(e.type)}</span>${btn('editEvent','Edit',e.id)}</div>`}
+  return `<div class="row">${chk}${body}<span class="tag">${e.google?'Google':esc(e.type)}</span>${e.google?'':btn('editEvent','Edit',e.id)}</div>`}
 
 /* ---------- chores ---------- */
 const DEFAULT_CHORES=[['Laundry',7],['Sheets and towels',7],['Blanket',30],['Room cleaning',7],['Deep room cleaning',14]].map(([name,every],i)=>({id:'c'+i,name,every,last:''}));
@@ -375,9 +336,12 @@ V.today=()=>{const q=quoteOfDay(),t=today(),ev=allEvents();
 V.study=()=>{const ev=allEvents(),byDay={};ev.forEach(e=>(byDay[e.date]=byDay[e.date]||[]).push(e));
   const subs=(D.study||{}).subjects||[],open=events().filter(e=>!e.done&&(e.type==='Assignment'||e.type==='Exam')).sort((a,b)=>a.date.localeCompare(b.date));
   const cal=monthHead(calM,'calMove')+monthGrid(calM,(d,i)=>`<button class="day ${d===today()?'today':''} ${d===selDay?'sel':''}" data-a="selDay" data-id="${d}">${i}${(byDay[d]||[]).slice(0,2).map(e=>`<span class="ev ${e.google?'g':''}">${esc(e.title)}</span>`).join('')}${(byDay[d]||[]).length>2?'<span class="sm">+'+((byDay[d]||[]).length-2)+'</span>':''}</button>`);
+  let g;if(!mcp)g='<p class="sm">Google Calendar sync only works inside Claude. Add your events here.</p>';
+  else if(!calId())g=`<p class="sm">Create a calendar called “Life in Progress” in Google Calendar, then choose it here. The site will read and add events there.</p>${btn('pickCal','Choose calendar','','pri')}`;
+  else g=`<p class="sm">${gState==='loading'?'Syncing…':gState==='ok'?'Synced with '+esc(D.settings.calendarName||'Google Calendar'):gState==='idle'?'Ready to sync':esc(gState)}</p><div class="chips">${btn('sync','Sync now')}${btn('pickCal','Change calendar')}</div>`;
   return `${cover('study')}
-  <section class="card full"><div class="head"><h3>Calendar</h3>${btn('googleButton',googleReady()?'Sync Google':'Connect Google','','small')}</div>${cal}<div class="head" style="margin-top:16px"><h3>${fmt(selDay,{weekday:'long',day:'numeric',month:'long'})}</h3>${btn('newEvent','+ Event',selDay,'pri')}</div>${(byDay[selDay]||[]).map(e=>eventRow(e)).join('')||empty('Nothing planned.')}</section>
-  <div class="grid">${card('Assignments & exams',open.map(e=>eventRow(e,true)).join('')||empty('No pending work. Send your semester info when it starts.'))}</div>
+  <section class="card full">${cal}<div class="head" style="margin-top:16px"><h3>${fmt(selDay,{weekday:'long',day:'numeric',month:'long'})}</h3>${btn('newEvent','+ Event',selDay,'pri')}</div>${(byDay[selDay]||[]).map(e=>eventRow(e)).join('')||empty('Nothing planned.')}</section>
+  <div class="grid">${card('Assignments & exams',open.map(e=>eventRow(e,true)).join('')||empty('No pending work. Send your semester info when it starts.'))}${card('Google Calendar',g)}</div>
   <div class="head"><h2>Subjects</h2>${btn('newSub','+ Subject','','pri')}</div><div class="tiles full">${subs.map(s=>{const gr=(s.grades||'').split(/[;\s]+/).map(num).filter(v=>v!==null),av=gr.length?r1(gr.reduce((a,b)=>a+b,0)/gr.length):null,mx=num(s.max);return `<div class="tile"><h3>${esc(s.name)}</h3><div class="sm">${esc(s.teacher)}</div><div class="sm pre">${esc(s.schedule)}</div><p>Average: <b>${av??'—'}</b><br>Absences: <b>${s.abs||0}</b>${mx!==null?' / '+mx:''}</p>${s.notes?`<p class="sm pre">${esc(s.notes)}</p>`:''}${btn('absence','+1 absence',s.id)} ${btn('editSub','Edit',s.id)}</div>`}).join('')||empty('Your subjects will live here.')}</div>`};
 
 V.body=()=>{const B=D.body,w=weights(),cur=w.length?w.at(-1)[1]:B?.current;
@@ -406,15 +370,13 @@ const https=u=>/^https?:\/\//i.test(u||'')?String(u).replace(/^http:/i,'https:')
 const plain=h=>{const t=new DOMParser().parseFromString(String(h||''),'text/html');return (t.body.textContent||'').replace(/\s+/g,' ').trim()};
 async function getJSON(url,ms=7000){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(url,{signal:c.signal});if(!r.ok)throw new Error('http '+r.status);return await r.json()}finally{clearTimeout(t)}}
 function jsonp(url){return new Promise((res,rej)=>{const cb='lipcb'+uid(),sc=document.createElement('script'),end=()=>{clearTimeout(t);delete window[cb];sc.remove()},t=setTimeout(()=>{end();rej(new Error('timeout'))},7000);window[cb]=d=>{end();res(d)};sc.onerror=()=>{end();rej(new Error('script'))};sc.src=url+'&callback='+cb;document.head.appendChild(sc)})}
-async function lookup(kind,q,author){
+async function lookup(kind,q){
   try{
     if(TMDB_KEY&&kind!=='Book'){try{const r=await tmdb(kind,q);if(r.length)return r}catch(e){console.error(e)}}
-    if(kind==='Series'){const r=await getJSON('https://api.tvmaze.com/search/shows?q='+encodeURIComponent(q));return r.slice(0,6).map(({show:x})=>({title:x.name,year:(x.premiered||'').slice(0,4),genre:(x.genres||[]).join(', '),synopsis:plain(x.summary),cover:https((x.image||{}).original||(x.image||{}).medium),network:(x.webChannel||x.network||{}).name||'',where:platOf([(x.webChannel||x.network||{}).name||''])}))}
+    if(kind==='Series'){const r=await getJSON('https://api.tvmaze.com/search/shows?q='+encodeURIComponent(q));return r.slice(0,6).map(({show:x})=>({title:x.name,year:(x.premiered||'').slice(0,4),genre:(x.genres||[]).join(', '),synopsis:plain(x.summary),cover:https((x.image||{}).original||(x.image||{}).medium),network:(x.webChannel||x.network||{}).name||''}))}
     if(kind==='Movie'){const u='https://itunes.apple.com/search?media=movie&entity=movie&country=BR&limit=6&term='+encodeURIComponent(q);let r;try{r=await getJSON(u)}catch(e){r=await jsonp(u)}return (r.results||[]).map(m=>({title:m.trackName,year:(m.releaseDate||'').slice(0,4),genre:m.primaryGenreName||'',synopsis:plain(m.longDescription||m.shortDescription),cover:https((m.artworkUrl100||'').replace('100x100bb','600x600bb'))}))}
-    const qa=(q+' '+(author||'')).trim();
-    try{const r=await getJSON('https://www.googleapis.com/books/v1/volumes?country=BR&printType=books&maxResults=10&q='+encodeURIComponent(qa));const out=(r.items||[]).map(it=>{const v=it.volumeInfo||{};return {title:v.title+(v.subtitle?': '+v.subtitle:''),author:(v.authors||[]).join(', '),year:(v.publishedDate||'').slice(0,4),genre:(v.categories||[]).join(', '),pages:v.pageCount||'',synopsis:plain(v.description),cover:https((v.imageLinks||{}).thumbnail||(v.imageLinks||{}).smallThumbnail).replace('&edge=curl','').replace('zoom=1','zoom=2')||'https://books.google.com/books/content?id='+it.id+'&printsec=frontcover&img=1&zoom=1'}});if(out.length)return out}catch(e){console.error(e)}
-    try{const u='https://itunes.apple.com/search?media=ebook&country=BR&limit=8&term='+encodeURIComponent(qa);let r;try{r=await getJSON(u)}catch(e){r=await jsonp(u)}const out=(r.results||[]).map(m=>({title:m.trackName,author:m.artistName||'',year:(m.releaseDate||'').slice(0,4),genre:(m.genres||[]).filter(g=>g!=='Livros'&&g!=='Books').join(', '),synopsis:plain(m.description),cover:https((m.artworkUrl100||'').replace('100x100bb','600x600bb'))}));if(out.length)return out}catch(e){console.error(e)}
-    const r=await getJSON('https://openlibrary.org/search.json?limit=8&fields=title,author_name,first_publish_year,cover_i,number_of_pages_median,subject&q='+encodeURIComponent(qa));
+    try{const r=await getJSON('https://www.googleapis.com/books/v1/volumes?printType=books&maxResults=8&q='+encodeURIComponent(q));const out=(r.items||[]).map(({volumeInfo:v})=>({title:v.title+(v.subtitle?': '+v.subtitle:''),author:(v.authors||[]).join(', '),year:(v.publishedDate||'').slice(0,4),genre:(v.categories||[]).join(', '),pages:v.pageCount||'',synopsis:plain(v.description),cover:https((v.imageLinks||{}).thumbnail||(v.imageLinks||{}).smallThumbnail).replace('&edge=curl','').replace('zoom=1','zoom=2')}));if(out.length)return out}catch(e){console.error(e)}
+    const r=await getJSON('https://openlibrary.org/search.json?limit=6&fields=title,author_name,first_publish_year,cover_i,number_of_pages_median,subject&q='+encodeURIComponent(q));
     return (r.docs||[]).map(b=>({title:b.title,author:(b.author_name||[])[0]||'',year:b.first_publish_year||'',genre:(b.subject||[]).slice(0,3).join(', '),pages:b.number_of_pages_median||'',synopsis:'',cover:b.cover_i?'https://covers.openlibrary.org/b/id/'+b.cover_i+'-L.jpg':''}))
   }catch(e){console.error(e);return []}
 }
@@ -443,12 +405,12 @@ const chips=(k,opts)=>`<div class="chips">${opts.map(o=>{const [v,l]=Array.isArr
 const BOOKF=['Physical','Kindle','Don’t have it yet'];
 const PLAT=['Netflix','Disney+','Max (HBO)','Prime Video','Apple TV+','Globoplay','Paramount+','Cinema','Other'];
 const SHOWST=['Want to watch','Watching','Finished','Paused','Dropped'];
-V.culture=()=>{const isS=filt.culture!=='books',isM=filt.culture==='movies';let body;
-  if(isS){const l=((D.shows||{}).list||[]).filter(s=>(isM?s.type==='Movie':s.type!=='Movie')&&(filt.showS==='All'||s.status===filt.showS)&&(filt.showP==='All'||s.where===filt.showP));
-    body=`<div class="head">${chips('showS',['All',...SHOWST])}${btn('newShow',isM?'+ Movie':'+ Series','','pri')} ${btn('importShows','Import list')}</div><div class="kicker">Where to watch</div>${chips('showP',['All',...PLAT.filter(p=>((D.shows||{}).list||[]).some(s=>s.where===p)||filt.showP===p)])}${search('shows',isM?'Search movies…':'Search series…')}<div class="reel"><div class="posters">${l.map(s=>`<button class="pst" data-a="openShow" data-id="${s.id}" ${sa(s.title,s.type,s.status,s.where,s.genre)}><span class="im">${esc(s.title)}${coverOf(s)?`<img src="${esc(coverOf(s))}" alt="" onerror="this.remove()">`:''}</span><span class="cap">${esc(s.title)}</span><span class="st">${esc([s.where,s.status].filter(Boolean).join(' · '))}</span></button>`).join('')||empty('Nothing in this list yet.')}</div></div>`}
+V.culture=()=>{const isS=filt.culture==='shows';let body;
+  if(isS){const l=((D.shows||{}).list||[]).filter(s=>(filt.showS==='All'||s.status===filt.showS)&&(filt.showP==='All'||s.where===filt.showP));
+    body=`<div class="head">${chips('showS',['All',...SHOWST])}${btn('newShow','+ Series or movie','','pri')}</div><div class="kicker">Where to watch</div>${chips('showP',['All',...PLAT.filter(p=>((D.shows||{}).list||[]).some(s=>s.where===p)||filt.showP===p)])}${search('shows','Search series and movies…')}<div class="reel"><div class="posters">${l.map(s=>`<button class="pst" data-a="openShow" data-id="${s.id}" ${sa(s.title,s.type,s.status,s.where,s.genre)}><span class="im">${esc(s.title)}${coverOf(s)?`<img src="${esc(coverOf(s))}" alt="" onerror="this.remove()">`:''}</span><span class="cap">${esc(s.title)}</span><span class="st">${esc([s.where,s.status].filter(Boolean).join(' · '))}</span></button>`).join('')||empty('Nothing in this list yet.')}</div></div>`}
   else{const all=(D.books||{}).list||[],shelf=all.filter(b=>b.status===filt.bookS),l=shelf.filter(b=>filt.bookF==='All'||b.format===filt.bookF);
-    body=`<div class="head">${chips('bookS',[['want','Want to read'],['read','Read']])}${btn('newBook','+ Book','','pri')} ${btn('importBooks','Import list')}</div><div class="kicker">Where I have it</div>${chips('bookF',['All',...BOOKF].map(f=>[f,f+' ('+(f==='All'?shelf.length:shelf.filter(b=>b.format===f).length)+')']))}${search('books','Search by title or author…')}<p class="sm">${all.filter(b=>b.status==='read').length} books read</p><div class="bookcase">${l.map(b=>`<button class="bk" data-a="openBook" data-id="${b.id}" title="${esc(b.title)}" ${sa(b.title,b.author,b.format,b.genre)}>${coverOf(b)?`<img src="${esc(coverOf(b))}" alt="${esc(b.title)}" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'spine',textContent:this.alt}))">`:`<span class="spine">${esc(b.title)}</span>`}</button>`).join('')||empty('An empty shelf, full of possibilities.')}</div>`}
-  return `${cover('culture')}${chips('culture',[['series','Series'],['movies','Movies'],['books','Books']])}${body}`};
+    body=`<div class="head">${chips('bookS',[['want','Want to read'],['read','Read']])}${btn('newBook','+ Book','','pri')}</div><div class="kicker">Where I have it</div>${chips('bookF',['All',...BOOKF].map(f=>[f,f+' ('+(f==='All'?shelf.length:shelf.filter(b=>b.format===f).length)+')']))}${search('books','Search by title or author…')}<p class="sm">${all.filter(b=>b.status==='read').length} books read</p><div class="bookcase">${l.map(b=>`<button class="bk" data-a="openBook" data-id="${b.id}" title="${esc(b.title)}" ${sa(b.title,b.author,b.format,b.genre)}>${coverOf(b)?`<img src="${esc(coverOf(b))}" alt="${esc(b.title)}" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'spine',textContent:this.alt}))">`:`<span class="spine">${esc(b.title)}</span>`}</button>`).join('')||empty('An empty shelf, full of possibilities.')}</div>`}
+  return `${cover('culture')}${chips('culture',[['shows','Series & Movies'],['books','Books']])}${body}`};
 
 const cats=()=>D.cats?D.cats.list:['Beauty','Home','Miscellaneous'];
 const brl=v=>num(v)===null?'':num(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -483,23 +445,6 @@ function idle(){clearTimeout(diaryTimer);diaryTimer=setTimeout(lock,5*60000)}
 function entryForm(e){const p=e.id?diaryPlain[e.id]:{};form(e.id?'Edit entry':'New entry',[{k:'date',l:'Date',t:'date',req:1,d:today()},{k:'title',l:'Title'},{k:'text',l:'Dear diary…',t:'area',rows:12,req:1}],{date:e.date,title:p.title,text:p.text},async o=>{if(!diaryKey){toast('Diary is locked.');return false}const id=e.id||uid(),x=await seal(diaryKey,{title:o.title||'Untitled',text:o.text});diaryPlain[id]={title:o.title||'Untitled',text:o.text,_ct:x.ct};put('diary',{id,date:o.date,...x})},e.id?()=>drop('diary',e.id):null)}
 
 /* ---------- generic list editing ---------- */
-async function importList(kind){
-  const lines=t=>String(t||'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
-  if(kind==='shows'||kind==='books'){
-    const isB=kind==='books',type=filt.culture==='movies'?'Movie':'Series';
-    const f=isB?[{k:'status',l:'Shelf for all',t:'select',o:[['want','Want to read'],['read','Read']],d:'want'},{k:'format',l:'Where I have them',t:'select',o:[['','—'],...BOOKF]},{k:'text',l:'List: one per line, Title; Author; score (score optional)',t:'area',rows:10}]
-      :[{k:'status',l:'Status for all',t:'select',o:SHOWST,d:'Want to watch'},{k:'text',l:'List of '+(type==='Movie'?'movies':'series')+': one per line, Title; score (score optional)',t:'area',rows:10}];
-    return form('Import list',f,{},async o=>{
-      const rows=lines(o.text).map(l=>l.split(';').map(s=>s.trim())),res=[];let i=0,n=0;
-      const seen=new Set((((D[kind]||{}).list)||[]).map(x=>norm(x.title)));
-      await Promise.all(Array.from({length:4},async()=>{while(i<rows.length){const k=i++,[t,a,b]=rows[k];
-        try{if(t&&!seen.has(norm(t))){seen.add(norm(t));const r=(await lookup(isB?'Book':type,t,isB?a:''))[0]||{};
-          const it={id:uid(),title:t,status:o.status};if(isB){it.format=o.format||''}else it.type=type;
-          FILL.forEach(x=>{if(r[x])it[x]=String(r[x])});if(r.title&&norm(r.title).includes(norm(t)))it.title=r.title;
-          const sc=num(isB?b:a);if(sc!==null)it.score=String(sc);res[k]=it}}catch(e){console.error(e)}
-        toast('Importing '+(++n)+' of '+rows.length+'…')}}));
-      const add=res.filter(Boolean);save(kind,{...doc(kind),list:[...(((D[kind]||{}).list)||[]),...add]});
-      toast('Added '+add.length+(rows.length>add.length?'. '+(rows.length-add.length)+' skipped (already in your list or empty).':'.'))})}}
 function editList(name,id,title,fields,init){const key=name==='me'?'goals':name==='study'?'subjects':'list';
   const base=name==='chores'?chores():(D[name]||{})[key]||[],found=base.find(x=>x.id===id)||init||{},hasArt=name==='shows'||name==='books';
   const item=hasArt&&(C.art||{})[found.id]?{...found,img:C.art[found.id].img}:found;
@@ -508,7 +453,7 @@ function editList(name,id,title,fields,init){const key=name==='me'?'goals':name=
   form((item.id?'Edit ':'New ')+title,fields,item,async o=>{if(!o.id)o.id=uid();
     if(hasArt){
       if(o.title&&!o.cover&&!o.img&&window.claude)toast('Automatic covers only work on your own site (GitHub). Add a photo yourself here.');
-      else if(o.title&&!o.cover&&!o.img){toast('Looking for the cover…');const r=(await lookup(name==='books'?'Book':(o.type||'Series'),o.title,o.author))[0];
+      else if(o.title&&!o.cover&&!o.img){toast('Looking for the cover…');const r=(await lookup(name==='books'?'Book':(o.type||'Series'),o.title))[0];
         if(r){FILL.forEach(k=>{if(r[k]&&!o[k]&&fields.some(f=>f.k===k))o[k]=String(r[k])});if(norm(r.title).includes(norm(o.title)))o.title=r.title;toast(r.cover?'Found “'+r.title+'”. You can change it in Edit.':'No cover found for this title.')}else toast('No cover found. You can add your own photo in Edit.')}
       const {img,...rest}=o;if(img&&img!==(C.art||{})[o.id]?.img)put('art',{id:o.id,img});o=rest}
     const l=cur().slice(),i=l.findIndex(x=>x.id===o.id);if(i>=0)l[i]=o;else l.push(o);commit(l)},
@@ -523,7 +468,7 @@ const F={
  todo:[{k:'title',l:'Task',req:1},{k:'date',l:'Date (optional)',t:'date'}],
  chore:[{k:'name',l:'Routine',req:1},{k:'every',l:'Repeat every (days)',t:'number',d:7,req:1},{k:'last',l:'Last done',t:'date'}],
  sub:[{k:'name',l:'Subject',req:1},{k:'teacher',l:'Professor'},{k:'schedule',l:'Schedule and room',t:'area',rows:2},{k:'grades',l:'Grades, separated by spaces or ; (e.g. 8,5 7 9)'},{k:'abs',l:'Absences',t:'number',d:0},{k:'max',l:'Maximum absences allowed',t:'number'},{k:'notes',l:'Notes',t:'area'}],
- show:(t)=>[{k:'title',l:'Title',req:1},{k:'type',l:'Type',t:'select',o:['Series','Movie'],d:t||'Series'},{k:'k',t:'find'},{k:'status',l:'Status',t:'select',o:SHOWST,d:'Watching'},{k:'ep',l:'Stopped at (optional, e.g. S2 E4)'},{k:'where',l:'Where to watch',t:'select',o:[['','—'],...PLAT]},{k:'genre',l:'Genre'},{k:'year',l:'Year'},{k:'synopsis',l:'Synopsis',t:'area',rows:4},score,{k:'img',l:'Your own poster (optional)',t:'photo'},{k:'cover',t:'hidden'},{k:'network',t:'hidden'}],
+ show:()=>[{k:'title',l:'Title',req:1},{k:'type',l:'Type',t:'select',o:['Series','Movie']},{k:'k',t:'find'},{k:'status',l:'Status',t:'select',o:SHOWST,d:'Watching'},{k:'ep',l:'Stopped at (optional, e.g. S2 E4)'},{k:'where',l:'Where to watch',t:'select',o:[['','—'],...PLAT]},{k:'genre',l:'Genre'},{k:'year',l:'Year'},{k:'synopsis',l:'Synopsis',t:'area',rows:4},score,{k:'img',l:'Your own poster (optional)',t:'photo'},{k:'cover',t:'hidden'},{k:'network',t:'hidden'}],
  book:()=>[{k:'title',l:'Title',req:1},{k:'author',l:'Author'},{k:'k',t:'find'},{k:'format',l:'Where I have it',t:'select',o:[['','—'],...BOOKF]},{k:'status',l:'Shelf',t:'select',o:[['want','Want to read'],['read','Read']]},{k:'genre',l:'Genre'},{k:'year',l:'Year'},{k:'pages',l:'Pages',t:'number'},{k:'synopsis',l:'Synopsis',t:'area',rows:4},score,{k:'img',l:'Your own cover (optional)',t:'photo'},{k:'cover',t:'hidden'}],
  recipe:[{k:'title',l:'Recipe',req:1},{k:'kind',l:'Category',t:'select',o:['Sweet','Savory']},{k:'time',l:'Time (minutes)',t:'number'},{k:'servings',l:'Servings',t:'number'},{k:'ingredients',l:'Ingredients (one per line)',t:'area',rows:6},{k:'steps',l:'Steps (one per line)',t:'area',rows:8},{k:'made',l:'I have made it',t:'check'},score,{k:'img',l:'Photo (optional)',t:'photo'}],
  wish:()=>[{k:'name',l:'Item',req:1},{k:'cat',l:'Category',t:'select',o:cats()},{k:'price',l:'Price (R$)'},{k:'link',l:'Link (https://…)',t:'url'},{k:'cheap',l:'Where it is cheapest'},{k:'priority',l:'Priority',t:'select',o:['High','Medium','Low'],d:'Medium'},{k:'notes',l:'Notes',t:'area',rows:3},{k:'img',l:'Photo',t:'photo'},{k:'bought',l:'Already bought',t:'check'}],
@@ -541,16 +486,17 @@ const A={
  share:()=>shareProgress(),
  water:id=>{const d={...((D.water||{}).d||{})};d[today()]=Math.max(0,ml(today())+(+id));save('water',{d})},
  gym:id=>{const d={...((D.gym||{}).d||{})};if(d[id])delete d[id];else d[id]=1;save('gym',{d})},
- calMove:(id,el)=>{calM=new Date(calM.getFullYear(),calM.getMonth()+(+el.dataset.v),1);render()},
+ calMove:(id,el)=>{calM=new Date(calM.getFullYear(),calM.getMonth()+(+el.dataset.v),1);render();loadGoogle()},
  gymMove:(id,el)=>{gymM=new Date(gymM.getFullYear(),gymM.getMonth()+(+el.dataset.v),1);render()},
  selDay:id=>{selDay=id;render()},
  filter:(id,el)=>{filt[el.dataset.k]=id;if(el.dataset.k==='me'&&id!=='diary')lock();render();decryptAll()},
  newEvent:id=>eventForm({date:id||today()}),
  editEvent:id=>{const e=events().find(x=>x.id===id);if(e)eventForm(e)},
  evDone:id=>patch('events','list',id,e=>(e.done=!e.done,e)),
- googleButton:()=>syncGoogleCalendar(),
- sync:()=>syncGoogleCalendar(),
- pickCal:()=>chooseGoogleCalendar(),
+ sync:()=>loadGoogle(true),
+ pickCal:async()=>{try{const res=await mcp.callTool(GC,'list_calendars',{pageSize:250},{cache:false});calendars=(res.payload||{}).calendars||(res.payload||{}).items||[];
+   if(!calendars.length)return toast('No calendars found.');
+   form('Choose calendar',[{k:'calendarId',l:'Calendar for Life in Progress',t:'select',o:calendars.map(c=>[c.id,c.summary||c.id])}],{calendarId:calId()},o=>{save('settings',{...doc('settings'),calendarId:o.calendarId,calendarName:calendars.find(c=>c.id===o.calendarId)?.summary||''});gKey='';gEvents=[];setTimeout(()=>loadGoogle(true),100)})}catch(e){console.error(e);toast(gErr(e))}},
  newTodo:()=>editList('todos','', 'task',F.todo),editTodo:id=>editList('todos',id,'task',F.todo),
  todo:id=>{const t=todos().find(x=>x.id===id);if(t&&!t.done)logDone(t.title,'task');patch('todos','list',id,t=>(t.done=!t.done,t))},
  clearTodos:()=>save('todos',{list:todos().filter(t=>!t.done)}),
@@ -559,8 +505,7 @@ const A={
  newLog:()=>editList('done','','entry',F.log,{date:today()}),editLog:id=>editList('done',id,'entry',F.log),
  newSub:()=>editList('study','','subject',F.sub),editSub:id=>editList('study',id,'subject',F.sub),
  absence:id=>patch('study','subjects',id,s=>(s.abs=(+s.abs||0)+1,s)),
- newShow:()=>editList('shows','','title',F.show(filt.culture==='movies'?'Movie':'Series')),editShow:id=>editList('shows',id,'title',F.show()),
- importShows:()=>importList('shows'),importBooks:()=>importList('books'),
+ newShow:()=>editList('shows','','title',F.show()),editShow:id=>editList('shows',id,'title',F.show()),
  newBook:()=>editList('books','','book',F.book(),{status:filt.bookS,format:filt.bookF==='All'?'':filt.bookF}),editBook:id=>editList('books',id,'book',F.book()),
  bookRead:id=>{patch('books','list',id,b=>(b.status='read',b));editList('books',id,'book',F.book())},
  newRecipe:()=>editItem('recipes','','recipe',F.recipe),editRecipe:id=>editItem('recipes',id,'recipe',F.recipe),
@@ -699,7 +644,7 @@ function render(){
   const f=focusQ&&$('#main [data-q="'+focusQ+'"]');if(f){f.focus();f.setSelectionRange(f.value.length,f.value.length)}applySearch();
   if(typed&&$('#unlock'))$('#unlock').elements.pw.value=typed;
 }
-function route(){const h=location.hash.slice(1);const next=V[h]?h:'today';if(next!=='me')lock();tab=next;render()}
+function route(){const h=location.hash.slice(1);const next=V[h]?h:'today';if(next!=='me')lock();tab=next;render();if(tab==='study'||tab==='today')loadGoogle()}
 addEventListener('hashchange',route);
 $('#outBtn').onclick=signOut;
 $('#themeBtn').onclick=()=>{const r=document.documentElement,dark=(r.dataset.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'))==='dark';r.dataset.theme=dark?'light':'dark';lsSet('lip-theme',r.dataset.theme)};
@@ -719,8 +664,8 @@ let day=today();setInterval(()=>{if(today()!==day){day=today();selDay=day;$('#da
   }else subscribe();
   route();
   if(!c&&SUPABASE.url&&owner)$('#outBtn').hidden=false;
-  if(c&&owner){dl=await c.use('downloads');render()}
-
+  if(c&&owner){dl=await c.use('downloads');render();mcp=await c.use('mcp');render()}
+  let synced=false;const w=setInterval(()=>{if(mcp&&calId()&&!synced){synced=true;loadGoogle(true);clearInterval(w)}},700);
 })();
 </script>
 </body>
