@@ -144,6 +144,26 @@ h1{font-size:clamp(28px,3vw,36px);letter-spacing:-.025em}h2{font-size:clamp(27px
 :root[data-theme=dark]{--bg:#17151b;--card:#211d26;--ink:#f4edf2;--mute:#b9aebc;--line:#403744;--accent:#d58aa4;--on:#21131b;--navy:#aebce2;--soft:#302936;--rose:#593747;--sage:#35453e;--blue:#303f59;--lilac:#443750;--shadow:0 3px 8px #0003,0 18px 42px -24px #000}
 :root[data-theme=dark] body{background:radial-gradient(color-mix(in srgb,var(--mute) 10%,transparent) .7px,transparent .9px) 0 0/24px 24px,var(--bg)}
 :root[data-theme=dark] .reel{background:#100e13}:root[data-theme=dark] .pst .im{color:#251b23}:root[data-theme=dark] .quote{background:linear-gradient(135deg,#482538,#2c263e);color:#fbf0f4}
+.subject-card-button{display:block;width:100%;color:var(--ink);font:inherit;text-align:left;cursor:pointer;min-height:170px;transition:transform .2s,border-color .2s}
+.subject-card-button:hover{border-color:var(--accent);transform:translateY(-3px)}
+.subject-card-top{display:flex;justify-content:space-between;align-items:center;width:100%}
+.subject-card-title{display:block;margin:12px 0 7px;font:italic 500 24px/1.15 'Bodoni Moda',serif}.subject-card-button .subject-meta{display:flex}
+.subject-workspace{max-width:1000px;margin:0 auto}
+.subject-breadcrumb{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 0 16px}
+.subject-hero{position:relative;overflow:hidden;border-radius:26px;padding:32px;background:var(--soft);margin-bottom:16px}
+.subject-hero h2{font-size:clamp(34px,5vw,52px);margin:9px 0}
+.subject-hero p{color:var(--mute);margin:0}
+.subject-hero-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.subject-section{margin:0 0 16px}
+.subject-note{margin-bottom:10px}
+.study-note{margin-bottom:10px}
+.study-note summary{color:var(--ink);padding:2px 0}
+.study-note summary>span:first-child{display:flex;flex-direction:column;gap:3px;min-width:0}
+.study-note summary small{font-size:11px;color:var(--mute);font-weight:400}
+.study-note .fold-body{line-height:1.75}
+.study-note .fold-body .pre{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:600px){.subject-hero{padding:24px}.subject-breadcrumb{align-items:flex-start}.subject-card-button{min-height:150px}}
+
 @media(max-width:700px){.quick-fab{right:16px;bottom:16px}.card{padding:18px}.timeline-item{grid-template-columns:70px 1fr}.header-tools{gap:4px}.header-tools button{padding:6px 9px;font-size:11px}}
 
 </style>
@@ -160,12 +180,12 @@ h1{font-size:clamp(28px,3vw,36px);letter-spacing:-.025em}h2{font-size:clamp(27px
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
 "use strict";
-/* ===== Your own site (GitHub Pages): paste the two values from Supabase here. Leave empty inside Claude. ===== */
+/* ===== Your own site (GitHub Pages): Supabase configuration. ===== */
 const SUPABASE={url:'https://smyrlxoyraiyrekhxoql.supabase.co',key:'sb_publishable_IuA2PjZnG1bQeCAnX9oREQ_KS6RAN5H'};
 /* Optional but recommended: free TMDB key (themoviedb.org) = cover, synopsis in Portuguese, genre and where to watch in Brazil, from the title only. */
 const TMDB_KEY='';
 /* Google Cloud OAuth Web client ID. Add it after creating the OAuth client (see SETUP.md). */
-const GOOGLE_CLIENT_ID='';
+const GOOGLE_CLIENT_ID = '659934541228-h9dj75emq5ci8l5u6sq784q3glbg037l.apps.googleusercontent.com';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -223,7 +243,7 @@ function form(title,fields,vals,onSave,onDelete){
     if(f.t==='photo')return `<label>${f.l}<input type="file" accept="image/*" name="${f.k}"></label>`;
     if(f.t==='file')return `<label>${f.l}<input type="file" accept="${f.accept||'*/*'}" name="${f.k}"></label>`;
     if(f.t==='hidden')return `<input type="hidden" name="${f.k}" value="${esc(v)}">`;
-    if(f.t==='find')return window.claude?'':`<div class="finder"><button type="button" class="fbtn">Find cover &amp; info</button><div class="fres" aria-live="polite"></div></div>`;
+    if(f.t==='find')return false?'':`<div class="finder"><button type="button" class="fbtn">Find cover &amp; info</button><div class="fres" aria-live="polite"></div></div>`;
     return `<label>${f.l}<input ${a} type="${f.t||'text'}" value="${esc(v)}" ${f.t==='number'?`step="any" min="0" ${f.max?`max="${f.max}"`:''}`:''}></label>`}).join('');
   d.innerHTML=`<h3>${esc(title)}</h3><form>${h}<div class="actions">${onDelete?'<button type="button" class="del">Delete</button>':''}<button type="button" class="x">Cancel</button><button class="pri">Save</button></div></form>`;
   d.querySelector('.x').onclick=()=>d.close();
@@ -276,8 +296,8 @@ function waterBlock(){const v=ml(today());return `<div class="water">${bottle(v)
 function gymBlock(){const w=gymWeek(weekStart(today())),did=((D.gym||{}).d||{})[today()];return `<div class="big">${w} / 5</div><div class="sm">${w>=5?'Ideal week.':w>=3?'Minimum reached.':(3-w)+' more to reach your minimum of 3'}</div>${weekDots()}${owner?btn('gym',did?'✓ Went today':'I went today',today(),did?'on':'pri'):''}`}
 
 /* ---------- state ---------- */
-let tab='today',calM=new Date(),gymM=new Date(),selDay=today(),studySemester='';
-const filt={culture:'series',showG:'All',showR:'All',bookG:'All',bookR:'All',done:'week',showS:'All',showP:'All',bookS:'want',bookF:'All',cultureSort:'az',recipe:'All',wish:'All',me:'self'};
+let tab='today',calM=new Date(),gymM=new Date(),selDay=today(),studySemester='',studySubjectId='',studyTab='lessons';
+const filt={culture:'series',showG:'All',showR:'All',bookG:'All',bookR:'All',done:'week',showS:'All',showP:'All',bookS:'want',bookF:'All',cultureSort:'az',recipe:'All',wish:'All',me:'self',studyTag:'All'};
 const selectedCulture=new Set();
 let cultureSelectMode=false, culturePressTimer=null, culturePressTarget=null;
 const sortCulture=a=>a.slice().sort((x,y)=>{const c=norm(x.title).localeCompare(norm(y.title));return filt.cultureSort==='za'?-c:c});
@@ -285,49 +305,90 @@ const cultureToolbar=()=>cultureSelectMode?`<div class="library-toolbar"><div><b
 let gEvents=[],gState='idle',gKey='',calendars=null,diaryKey=null,diaryPlain={},diaryTimer=null,gToken='',gTokenExp=0,gTokenClient=null;
 
 /* Direct Google Calendar API connection (independent of Claude). OAuth token stays in memory only. */
-function googleConnect(){return new Promise((resolve,reject)=>{if(!GOOGLE_CLIENT_ID){toast('Add your Google OAuth Client ID in the code first. See SETUP.md.');const e=new Error('missing_google_client_id');e.code='missing_google_client_id';reject(e);return}const started=Date.now();const start=()=>{if(!window.google?.accounts?.oauth2){if(Date.now()-started>10000){reject(new Error('Google Identity Services did not load'));return}setTimeout(start,250);return}gTokenClient=google.accounts.oauth2.initTokenClient({client_id:GOOGLE_CLIENT_ID,scope:'https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/calendar.events',callback:r=>{if(r.error){reject(new Error(r.error));return}gToken=r.access_token;gTokenExp=Date.now()+(Number(r.expires_in)||3600)*1000-60000;gKey='';gState='connected';resolve(r)}});gTokenClient.requestAccessToken({prompt:gToken?'':'consent'})};start()})}
+function googleConnect(){return new Promise((resolve,reject)=>{if(!GOOGLE_CLIENT_ID){toast('Add your Google OAuth Client ID in the code first. See SETUP.md.');const e=new Error('missing_google_client_id');e.code='missing_google_client_id';reject(e);return}const started=Date.now();const start=()=>{if(!window.google?.accounts?.oauth2){if(Date.now()-started>10000){reject(new Error('Google Identity Services did not load'));return}setTimeout(start,250);return}gTokenClient=google.accounts.oauth2.initTokenClient({client_id:GOOGLE_CLIENT_ID,scope:'https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/calendar.events',callback:r=>{if(r.error){reject(new Error(r.error));return}gToken=r.access_token;gTokenExp=Date.now()+(Number(r.expires_in)||3600)*1000-60000;gKey='';gState='connected';resolve(r)}});gTokenClient.requestAccessToken({prompt:''})};start()})}
 async function googleApi(path,method='GET',body){if(!gToken||Date.now()>gTokenExp)await googleConnect();const r=await fetch('https://www.googleapis.com/calendar/v3/'+path,{method,headers:{Authorization:'Bearer '+gToken,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});if(!r.ok){const e=new Error(await r.text());e.status=r.status;throw e}return r.status===204?{}:r.json()}
-function googleEventBody(item){const tz=Intl.DateTimeFormat().resolvedOptions().timeZone;if(item.time){const d=new Date(item.date+'T'+item.time+':00');d.setHours(d.getHours()+1);return {summary:item.title,description:item.notes||'',start:{dateTime:item.date+'T'+item.time+':00',timeZone:tz},end:{dateTime:iso(d)+'T'+pad(d.getHours())+':'+pad(d.getMinutes())+':00',timeZone:tz}}}return {summary:item.title,description:item.notes||'',start:{date:item.date},end:{date:add(item.date,1)}}}
+function googleSubjectTag(subject){return subject?'\n\n[[LIP_SUBJECT:'+encodeURIComponent(subject)+']]':''}
+function parseGoogleDescription(description='',title=''){
+  const raw=String(description||'');let subject='';
+  const marker=raw.match(/\[\[LIP_SUBJECT:([^\]]+)\]\]/);
+  if(marker){try{subject=decodeURIComponent(marker[1])}catch(e){subject=marker[1]}}
+  const plain=raw.replace(/\n?\n?\[\[LIP_SUBJECT:[^\]]+\]\]/g,'').trim();
+  const legacy=plain.match(/^LIP Subject:\s*(.+)$/mi);if(!subject&&legacy)subject=legacy[1].trim();
+  if(!subject){const names=((D.study||{}).subjects||[]).map(x=>x.name).filter(Boolean).sort((a,b)=>b.length-a.length);subject=names.find(n=>(String(title||'')+' '+plain).toLocaleLowerCase().includes(n.toLocaleLowerCase()))||''}
+  return {subject,notes:plain.replace(/^LIP Subject:\s*.+$/mi,'').trim()};
+}
+function googleEventBody(item){const tz=Intl.DateTimeFormat().resolvedOptions().timeZone,description=(item.notes||'')+googleSubjectTag(item.subject);if(item.time){const d=new Date(item.date+'T'+item.time+':00');d.setHours(d.getHours()+1);return {summary:item.title,description,start:{dateTime:item.date+'T'+item.time+':00',timeZone:tz},end:{dateTime:iso(d)+'T'+pad(d.getHours())+':'+pad(d.getMinutes())+':00',timeZone:tz}}}return {summary:item.title,description,start:{date:item.date},end:{date:add(item.date,1)}}}
 /* ---------- events & calendar ---------- */
 const events=()=>(D.events||{}).list||[];
 const calId=()=>(D.settings||{}).calendarId||'';
 function allEvents(){const mine=events(),ids=new Set(mine.map(e=>e.gid).filter(Boolean));return mine.concat(gEvents.filter(g=>!ids.has(g.gid))).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')))}
 const GC='Google Calendar';
-function gErr(e){const c=e&&e.code;return c==='missing_google_client_id'?'Add the Google OAuth Client ID as described in SETUP.md.':c==='server_not_connected'||c==='needs_reauth'?'Reconnect Google Calendar.':'Google Calendar did not respond. Check the OAuth setup and try again.'}
+let gAuthorized=false;
+function gErr(e){return e&&e.code==='missing_google_client_id'?'Add the Google OAuth Client ID as described in SETUP.md.':'Google Calendar did not respond. Check the OAuth setup and try again.'}
+async function googleWrite(item){
+  if(!calId())throw new Error('Choose a Google Calendar first.');
+  const body=googleEventBody(item);
+  if(mcp){
+    const input={calendarId:item.cal||calId(),eventId:item.gid,summary:item.title,description:body.description,startTime:item.date+'T'+(item.time||'00:00')+':00',endTime:item.time?new Date(new Date(item.date+'T'+item.time+':00').getTime()+3600000).toISOString():add(item.date,1)+'T00:00:00',allDay:!item.time};
+    if(item.time)input.timeZone=Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if(item.gid){await mcp.callTool(GC,'update_event',input);return {id:item.gid}}
+    const createInput={...input};delete createInput.eventId;const res=await mcp.callTool(GC,'create_event',createInput);const payload=res.payload||{};return {id:payload.id||(payload.event||{}).id||''};
+  }
+  if(item.gid){const result=await googleApi('calendars/'+encodeURIComponent(item.cal||calId())+'/events/'+encodeURIComponent(item.gid),'PUT',body);return {id:result.id||item.gid}}
+  const result=await googleApi('calendars/'+encodeURIComponent(calId())+'/events','POST',body);return {id:result.id||''};
+}
+async function googleDelete(item){if(!item.gid)return;if(mcp)await mcp.callTool(GC,'delete_event',{calendarId:item.cal||calId(),eventId:item.gid,notificationLevel:'NONE'});else await googleApi('calendars/'+encodeURIComponent(item.cal||calId())+'/events/'+encodeURIComponent(item.gid),'DELETE')}
 async function loadGoogle(force){
-  if(!owner||(!mcp&&!gToken)||!D.settings?.calendarId)return;
+  if(!owner||!D.settings?.calendarId)return false;
   const key=calId()+iso(new Date(calM.getFullYear(),calM.getMonth(),1));
-  if(!force&&key===gKey)return;gKey=key;gState='loading';later();
+  if(!force&&key===gKey)return true;gKey=key;gState='loading';later();
   const now=today(),mStart=iso(new Date(calM.getFullYear(),calM.getMonth(),1)),mEnd=iso(new Date(calM.getFullYear(),calM.getMonth()+2,1));
   const ranges=[[mStart,mEnd]];if(now<mStart||add(now,14)>mEnd)ranges.push([now,add(now,15)]);
   try{const found={};
     for(const [a,b] of ranges){let tok;do{const input={calendarId:calId(),startTime:a+'T00:00:00',endTime:b+'T00:00:00',pageSize:250,orderBy:'startTime'};if(tok)input.pageToken=tok;
       let p;if(mcp){const res=await mcp.callTool(GC,'list_events',input,{cache:false});p=res.payload||{}}else{const qs=new URLSearchParams({timeMin:new Date(a+'T00:00:00').toISOString(),timeMax:new Date(b+'T00:00:00').toISOString(),maxResults:'250',orderBy:'startTime',singleEvents:'true'});if(tok)qs.set('pageToken',tok);p=await googleApi('calendars/'+encodeURIComponent(calId())+'/events?'+qs.toString())}
-      (p.events||p.items||[]).forEach(ev=>{const s=ev.start||{},raw=s.dateTime||s.date||(typeof s==='string'?s:'');if(!raw||ev.status==='cancelled')return;let date=raw.slice(0,10),time='';if(raw.length>10&&!ev.allDay){const dt=new Date(raw);if(!isNaN(dt)){date=iso(dt);time=pad(dt.getHours())+':'+pad(dt.getMinutes())}}found[ev.id]={gid:ev.id,title:ev.summary||'(no title)',date,time,google:true}});
+      (p.events||p.items||[]).forEach(ev=>{const st=ev.start||{},raw=st.dateTime||st.date||(typeof st==='string'?st:'');if(!raw||ev.status==='cancelled')return;let date=raw.slice(0,10),time='';if(raw.length>10&&!ev.allDay){const dt=new Date(raw);if(!isNaN(dt)){date=iso(dt);time=pad(dt.getHours())+':'+pad(dt.getMinutes())}}const meta=parseGoogleDescription(ev.description||'',ev.summary||'');found[ev.id]={id:'google-'+ev.id,gid:ev.id,cal:calId(),title:ev.summary||'(no title)',date,time,subject:meta.subject,notes:meta.notes,google:true}});
       tok=p.nextPageToken}while(tok)}
-    gEvents=Object.values(found);gState='ok';
-  }catch(e){console.error(e);gState=gErr(e);gEvents=[]}
-  later();
+    gEvents=Object.values(found);
+    // Keep local copies aligned when an event was edited directly in Google Calendar.
+    const merged=events().map(e=>{const g=e.gid&&found[e.gid];return g&&!e.googleDirty?{...e,title:g.title,date:g.date,time:g.time,subject:g.subject||e.subject,notes:g.notes,googleDirty:false}:e});
+    if(merged.some((e,i)=>JSON.stringify(e)!==JSON.stringify(events()[i])))save('events',{list:merged});
+    gState='ok';later();return true;
+  }catch(e){console.error(e);gAuthorized=false;gState=gErr(e);gEvents=[];later();return false}
+}
+async function syncGoogleCalendar(){
+  if(!calId())return A.pickCal();
+  gAuthorized=true;
+  const ok=await loadGoogle(true);if(!ok)return;
+  const queue=[...((D.settings||{}).googleDeleteQueue||[])];if(queue.length){const remaining=[];for(const item of queue){try{if(mcp)await mcp.callTool(GC,'delete_event',{calendarId:item.cal||calId(),eventId:item.gid,notificationLevel:'NONE'});else await googleApi('calendars/'+encodeURIComponent(item.cal||calId())+'/events/'+encodeURIComponent(item.gid),'DELETE')}catch(e){remaining.push(item)}}save('settings',{...doc('settings'),googleDeleteQueue:remaining})}
+  const list=events().slice();let changed=false;
+  for(let i=0;i<list.length;i++){
+    const item=list[i];if(item.gid&&!item.googleDirty)continue;
+    try{const result=await googleWrite(item);list[i]={...item,gid:result.id||item.gid||'',cal:calId(),googleDirty:false};changed=true}
+    catch(e){console.error(e);toast('Some site events could not be sent to Google Calendar. '+gErr(e));break}
+  }
+  if(changed)save('events',{list});
+  toast('Calendar sync complete.');
 }
 function eventForm(ev){
   const isNew=!ev.id,subs=((D.study||{}).subjects||[]).map(s=>s.name);
   const fields=[{k:'title',l:'Title',req:1},{k:'type',l:'Type',t:'select',o:['Class','Assignment','Exam','Appointment','Personal']},{k:'subject',l:'Subject',t:'select',o:[['','—'],...subs.map(s=>[s,s])]},{k:'date',l:'Date',t:'date',req:1},{k:'time',l:'Time (optional)',t:'time'},{k:'notes',l:'Notes',t:'area',rows:3}];
-  if(isNew&&(mcp||gToken)&&calId())fields.push({k:'toGoogle',l:'Also add to my Google Calendar',t:'check',d:true});
   form(isNew?'New event':'Edit event',fields,ev,async o=>{
-    const {toGoogle,...item}=o;item.id=item.id||uid();
-    if(toGoogle){const t=item.time,start=item.date+'T'+(t||'00:00')+':00';let end;if(t){const d=new Date(start);d.setHours(d.getHours()+1);end=iso(d)+'T'+pad(d.getHours())+':'+pad(d.getMinutes())+':00'}else end=add(item.date,1)+'T00:00:00';
-      try{const input={calendarId:calId(),summary:item.title,description:esc(item.notes||''),startTime:start,endTime:end,allDay:!t,notificationLevel:'NONE'};if(t)input.timeZone=Intl.DateTimeFormat().resolvedOptions().timeZone;
-        let p;if(mcp){const res=await mcp.callTool(GC,'create_event',input);p=res.payload||{}}else p=await googleApi('calendars/'+encodeURIComponent(calId())+'/events','POST',googleEventBody(item));item.gid=p.id||(p.event||{}).id||'';item.cal=calId()}
-      catch(e){console.error(e);toast('Saved here, but not confirmed in Google. Check your calendar before retrying. '+gErr(e))}}
-    else if(!isNew&&item.gid&&!(mcp||gToken)&&(item.title!==ev.title||item.date!==ev.date||item.time!==ev.time||item.notes!==ev.notes))toast('Saved here only. Reconnect Google Calendar to sync this change.');
-    else if(!isNew&&item.gid&&(mcp||gToken)&&(item.title!==ev.title||item.date!==ev.date||item.time!==ev.time||item.notes!==ev.notes)){try{if(mcp){const input={calendarId:item.cal||calId(),eventId:item.gid,summary:item.title,description:item.notes||'',startTime:item.date+'T'+(item.time||'00:00')+':00',endTime:item.time?new Date(new Date(item.date+'T'+item.time+':00').getTime()+3600000).toISOString():add(item.date,1)+'T00:00:00',allDay:!item.time};await mcp.callTool(GC,'update_event',input)}else await googleApi('calendars/'+encodeURIComponent(item.cal||calId())+'/events/'+encodeURIComponent(item.gid),'PUT',googleEventBody(item))}catch(e){toast('Saved here, but Google Calendar did not update. '+gErr(e))}}
-    const L=events().filter(e=>e.id!==item.id);L.push(item);save('events',{list:L});if(toGoogle)setTimeout(()=>loadGoogle(true),600)
-  },isNew?null:async()=>{save('events',{list:events().filter(e=>e.id!==ev.id)});
-    if(ev.gid&&!(mcp||gToken))toast('Removed here only. Reconnect Google Calendar to delete the Google copy too.');if(ev.gid&&(mcp||gToken)){try{if(mcp)await mcp.callTool(GC,'delete_event',{calendarId:ev.cal||calId(),eventId:ev.gid,notificationLevel:'NONE'});else await googleApi('calendars/'+encodeURIComponent(ev.cal||calId())+'/events/'+encodeURIComponent(ev.gid),'DELETE');gEvents=gEvents.filter(g=>g.gid!==ev.gid);later()}catch(e){toast('Removed here. Google Calendar could not be updated.')}}});
+    const item={...o};item.id=item.id||uid();
+    const changed=isNew||item.title!==ev.title||item.date!==ev.date||item.time!==ev.time||item.notes!==ev.notes||item.subject!==ev.subject||item.type!==ev.type;
+    if(changed&&calId()&&(gAuthorized||gToken||!mcp)){
+      try{const result=await googleWrite(item);item.gid=result.id||item.gid||'';item.cal=calId();item.googleDirty=false}
+      catch(e){console.error(e);item.googleDirty=true;toast('Saved on the site, but Google Calendar did not update. Use Sync calendar to retry. '+gErr(e))}
+    }else if(changed&&item.gid){item.googleDirty=true}
+    const L=events().filter(e=>e.id!==item.id);L.push(item);save('events',{list:L});
+  },isNew?null:async()=>{
+    save('events',{list:events().filter(e=>e.id!==ev.id)});
+    if(ev.gid){if(gAuthorized||gToken||!mcp){try{await googleDelete(ev);gEvents=gEvents.filter(g=>g.gid!==ev.gid);later()}catch(e){toast('Removed from the site. Google Calendar could not be updated; use Sync calendar to check it.')}}else{const q=[...((D.settings||{}).googleDeleteQueue||[]),{gid:ev.gid,cal:ev.cal||calId()}];save('settings',{...doc('settings'),googleDeleteQueue:q});toast('Removed from the site. The Google copy will be deleted next time you sync.')}}
+  });
 }
 function eventRow(e,showDate){const body=`<div class="grow"><div class="${e.done?'done':''}">${esc(e.title)}</div><div class="sm">${[showDate?fmt(e.date,{weekday:'short',day:'numeric',month:'short'}):'',e.time,e.subject].filter(Boolean).map(esc).join(' · ')}</div></div>`;
   const chk=owner&&(e.type==='Assignment'||e.type==='Exam')?`<input type="checkbox" data-a="evDone" data-id="${e.id}" ${e.done?'checked':''} aria-label="Done">`:'';
-  return `<div class="row">${chk}${body}<span class="tag">${e.google?'Google':esc(e.type)}</span>${e.google?'':btn('editEvent','Edit',e.id)}</div>`}
+  return `<div class="row">${chk}${body}<span class="tag">${e.google?'Google':esc(e.type)}</span>${btn('editEvent','Edit',e.id||e.gid)}</div>`}
 
 /* ---------- chores ---------- */
 const DEFAULT_CHORES=[['Laundry',7],['Sheets and towels',7],['Blanket',30],['Room cleaning',7],['Deep room cleaning',14]].map(([name,every],i)=>({id:'c'+i,name,every,last:''}));
@@ -369,16 +430,32 @@ V.today=()=>{const q=quoteOfDay(),t=today(),ev=allEvents();
   ${widgets.includes('tasks')?card('To do',dueC.map(choreRow).join('')+td.map(todoRow).join('')||empty('All done. Enjoy it.'),btn('newTodo','+ Task')):''}${widgets.includes('moodboard')?moodboard():''}`};
 
 V.study=()=>{const ev=allEvents(),byDay={};ev.forEach(e=>(byDay[e.date]=byDay[e.date]||[]).push(e));
-  const subs=(D.study||{}).subjects||[],open=events().filter(e=>!e.done&&(e.type==='Assignment'||e.type==='Exam')).sort((a,b)=>a.date.localeCompare(b.date));
+  const subs=(D.study||{}).subjects||[],open=allEvents().filter(e=>!e.done&&(e.type==='Assignment'||e.type==='Exam')).sort((a,b)=>a.date.localeCompare(b.date));
   const cal=monthHead(calM,'calMove')+monthGrid(calM,(d,i)=>`<button class="day ${d===today()?'today':''} ${d===selDay?'sel':''}" data-a="selDay" data-id="${d}">${i}${(byDay[d]||[]).slice(0,2).map(e=>`<span class="ev ${e.google?'g':''}">${esc(e.title)}</span>`).join('')}${(byDay[d]||[]).length>2?'<span class="sm">+'+((byDay[d]||[]).length-2)+'</span>':''}</button>`);
-  let g='<p class="sm">Google Calendar direct connection will be available after its Google Cloud OAuth setup. Your events continue to work in this calendar meanwhile.</p>';
   const semesters=[...new Set(subs.map(s=>s.semester||'Semester not assigned'))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
-  const subjectCard=s=>{const grades=s.gradeItems||[],legacy=(s.grades||'').split(/[;\s]+/).map(num).filter(v=>v!==null),vals=grades.length?grades.map(x=>num(x.value)).filter(v=>v!==null):legacy,av=vals.length?r1(vals.reduce((a,b)=>a+b,0)/vals.length):null,mx=num(s.max);return `<article class="subject-card"><div class="head"><h3>${esc(s.name)}</h3>${btn('openSubject','Open subject',s.id,'pri')}</div><div class="sm">${esc(s.teacher||'')} ${s.schedule?'· '+esc(s.schedule):''}</div><div class="subject-meta"><span class="grade-pill">Average: ${av??'—'}</span><span class="grade-pill">Absences: ${s.abs||0}${mx!==null?' / '+mx:''}</span><span class="grade-pill">${grades.length||legacy.length} grades</span></div>${s.notes?`<p class="sm">${esc(s.notes)}</p>`:''}<div class="chips">${btn('openSubject','Activities · slides · notes',s.id)} ${btn('editSub','Edit subject',s.id)}</div></article>`};
+  const subjectCard=s=>{const grades=s.gradeItems||[],legacy=(s.grades||'').split(/[;\s]+/).map(num).filter(v=>v!==null),vals=grades.length?grades.map(x=>num(x.value)).filter(v=>v!==null):legacy,av=vals.length?r1(vals.reduce((a,b)=>a+b,0)/vals.length):null,mx=num(s.max);return `<button class="subject-card subject-card-button" data-a="openSubject" data-id="${esc(s.id)}"><span class="subject-card-top"><span class="kicker">Subject</span><span class="subject-open">Open ↗</span></span><span class="subject-card-title">${esc(s.name)}</span><span class="sm">${esc(s.teacher||'')} ${s.schedule?'· '+esc(s.schedule):''}</span><span class="subject-meta"><span class="grade-pill">Average: ${av??'—'}</span><span class="grade-pill">Absences: ${s.abs||0}${mx!==null?' / '+mx:''}</span><span class="grade-pill">${grades.length||legacy.length} grades</span></span></button>`};
+  if(studySubjectId){const sub=subs.find(x=>x.id===studySubjectId);if(!sub){studySubjectId='';return V.study()}
+    const grades=sub.gradeItems||[],legacy=(sub.grades||'').split(/[;\s]+/).map(num).filter(v=>v!==null),vals=grades.length?grades.map(x=>num(x.value)).filter(v=>v!==null):legacy,avg=vals.length?r1(vals.reduce((a,b)=>a+b,0)/vals.length):'—';
+    const acts=allEvents().filter(e=>e.subject===sub.name).sort((a,b)=>a.date.localeCompare(b.date)),files=list('studyFiles').filter(f=>f.subjectId===sub.id);
+    const noteItems=files.filter(f=>f.kind==='Note'||f.kind==='Summary'||(f.content&&!f.url)),materialItems=files.filter(f=>!noteItems.includes(f));
+    const tagsOf=f=>String(f.tags||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean),allTags=[...new Set(noteItems.flatMap(tagsOf))].sort(),byDate=(a,b)=>(b.date||'').localeCompare(a.date||''),aulaName=f=>{const m=materialItems.find(x=>x.id===f.ref);return m?m.title:''};
+    const noteCard=f=>`<details class="fold card study-note" data-s="${esc(norm([f.title,f.content,f.tags,aulaName(f)].join(' ')))}"><summary><span><b>${esc(f.title)}</b><small>${[f.date?fmt(f.date):'',aulaName(f),tagsOf(f).map(t=>'#'+t).join(' ')].filter(Boolean).map(esc).join(' · ')}</small></span><span class="sm">View note</span></summary><div class="fold-body"><div class="pre">${esc(f.content||'')}</div>${f.url?`<p><a class="btn" href="${esc(https(f.url))}" target="_blank" rel="noopener">Open attached link ↗</a></p>`:''}<div class="actions">${btn('editNote','Edit',f.id)}</div></div></details>`;
+    const lessonCard=m=>{const ns=noteItems.filter(n=>n.ref===m.id).sort(byDate);return `<details class="fold card study-note"><summary><span><b>${esc(m.title)}</b><small>${[m.date?fmt(m.date):'',m.kind,ns.length+(ns.length===1?' note':' notes')].filter(Boolean).map(esc).join(' · ')}</small></span><span class="sm">Open</span></summary><div class="fold-body"><div class="actions">${m.url?`<a class="btn" href="${esc(https(m.url))}" target="_blank" rel="noopener">Open slide / file ↗</a>`:''} ${btn('newLessonNote','+ Class note',m.id,'pri')} ${btn('editStudyFile','Edit',m.id)}</div>${ns.map(noteCard).join('')||empty('No notes for this class yet.')}</div></details>`};
+    const head=`<div class="subject-workspace"><div class="subject-breadcrumb">${btn('backSubjects','← '+esc(sub.semester||'Back to semester'))}<span class="kicker">Study space</span></div><section class="subject-hero"><div class="kicker">${esc(sub.semester||'Veterinary Medicine')}</div><h2>${esc(sub.name)}</h2><p>${[sub.teacher?'Prof. '+sub.teacher:'',sub.schedule].filter(Boolean).map(esc).join(' · ')||'Your dedicated space for this subject'}</p><div class="subject-hero-actions">${btn('editSub','Edit subject',sub.id)} ${btn('absence','+ Absence',sub.id)}</div></section>
+      <div class="stats-strip"><div><strong>${avg}</strong><span class="sm">Current average</span></div><div><strong>${vals.length}</strong><span class="sm">Assessments</span></div><div><strong>${sub.abs||0}${sub.max?' / '+sub.max:''}</strong><span class="sm">Absences</span></div><div><strong>${files.length}</strong><span class="sm">Study items</span></div></div>
+`;
+    const tabs=[['lessons','Classes'],['notes','All notes'],['acts','Activities'],['grades','Grades']];
+    let body='';
+    if(studyTab==='notes'){const q=filt.studyTag,shown=noteItems.filter(n=>q==='All'||tagsOf(n).includes(q)).sort(byDate);body=`<section class="subject-section"><div class="head"><h3>All notes</h3><span>${btn('newQuickNote','+ Quick note',sub.id)} ${btn('newNote','+ Class note',sub.id,'pri')}</span></div>${search('notes','Search notes…')}${allTags.length?chips('studyTag',['All',...allTags]):''}${sub.notes?`<details class="fold card study-note"><summary><span><b>General subject notes</b><small>Subject information</small></span><span class="sm">View note</span></summary><div class="fold-body"><div class="pre">${esc(sub.notes)}</div><div class="actions">${btn('editSub','Edit subject',sub.id)}</div></div></details>`:''}${shown.map(noteCard).join('')||empty('No notes yet.')}</section>`}
+    else if(studyTab==='acts')body=`<section class="card subject-section"><div class="head"><h3>Activities & exams</h3>${btn('newSubjectEvent','+ Activity',sub.id,'pri')}</div>${acts.map(e=>`<div class="row"><div class="grow"><b>${esc(e.title)}</b><div class="sm">${fmt(e.date)} · ${esc(e.type)}</div></div>${btn('editEvent','Edit',e.id)}</div>`).join('')||empty('No activities linked to this subject.')}</section>`;
+    else if(studyTab==='grades')body=`<section class="card subject-section"><div class="head"><h3>Grades</h3>${btn('addGrade','+ Grade',sub.id,'pri')}</div>${grades.map(g=>`<div class="row"><div class="grow">${esc(g.name||'Assessment')}<div class="sm">${esc(g.date||'')}</div></div><b>${esc(g.value)}</b></div>`).join('')||legacy.map((v,i)=>`<div class="row"><div class="grow">Existing grade ${i+1}</div><b>${v}</b></div>`).join('')||empty('No grades entered yet.')}</section>`;
+    else body=`<section class="subject-section"><div class="head"><div><h3>Classes</h3><p class="sm">Add the slide or PDF link of each class and keep its notes inside.</p></div>${btn('newStudyFile','+ Class / material',sub.id,'pri')}</div>${materialItems.slice().sort(byDate).map(lessonCard).join('')||empty('Add your first class with its slide or Drive link.')}</section>`;
+    return head+`<div class="chips">${tabs.map(t=>`<button data-a="studyTab" data-id="${t[0]}" class="${studyTab===t[0]?'on':''}">${t[1]}</button>`).join('')}</div>`+body+'</div>';
+  }
   let semesterHtml;
-  if(studySemester){const inSemester=subs.filter(s=>(s.semester||'Semester not assigned')===studySemester);semesterHtml=`<div class="head"><span>${btn('backSemesters','← All semesters')}</span><h2>${esc(studySemester)}</h2>${btn('newSub','+ Subject','','pri')}</div><div class="grid">${inSemester.map(subjectCard).join('')||empty('No subjects in this semester yet.')}</div>`}
+  if(studySemester){const inSemester=subs.filter(s=>(s.semester||'Semester not assigned')===studySemester);semesterHtml=`<div class="head"><span>${btn('backSemesters','← All semesters')}</span><h2>${esc(studySemester)}</h2>${btn('newSub','+ Subject','','pri')}</div><div class="semester-grid">${inSemester.map(subjectCard).join('')||empty('No subjects in this semester yet.')}</div>`}
   else semesterHtml=`<div class="semester-grid">${semesters.map(sem=>`<button class="semester-card" data-a="openSemester" data-id="${esc(sem)}"><span class="kicker">Semester</span><b>${esc(sem)}</b><span class="sm">${subs.filter(s=>(s.semester||'Semester not assigned')===sem).length} subjects</span><span class="semester-open">Open semester ↗</span></button>`).join('')}</div>`;
-  return `${cover('study')}<section class="card full">${cal}<div class="head" style="margin-top:16px"><h3>${fmt(selDay,{weekday:'long',day:'numeric',month:'long'})}</h3>${btn('newEvent','+ Event',selDay,'pri')}</div>${(byDay[selDay]||[]).map(e=>eventRow(e)).join('')||empty('Nothing planned.')}</section><div class="grid">${card('Assignments & exams',open.map(e=>eventRow(e,true)).join('')||empty('No pending work.'))}${card('Google Calendar',g)}</div><div class="head"><h2>Semesters</h2>${studySemester?'':btn('newSub','+ Subject','','pri')}</div><p class="sm">Open a semester to see its subjects. Each subject contains its grades, activities, slides, PDFs, summaries and links.</p>${semesterHtml||empty('Add your first subject and assign it to a semester.')}`};
-
+  return `${cover('study')}<section class="card full">${cal}<div class="head" style="margin-top:16px"><h3>${fmt(selDay,{weekday:'long',day:'numeric',month:'long'})}</h3>${btn('newEvent','+ Event',selDay,'pri')}</div>${(byDay[selDay]||[]).map(e=>eventRow(e)).join('')||empty('Nothing planned.')}</section>${card('Assignments & exams',open.map(e=>eventRow(e,true)).join('')||empty('No pending work.'))}<div class="head"><h2>Semesters</h2>${studySemester?'':btn('newSub','+ Subject','','pri')}</div><p class="sm">Choose a semester, then open a subject to access its own study space.</p>${semesterHtml||empty('Add your first subject and assign it to a semester.')}`};
 V.body=()=>{const B=D.body,w=weights(),cur=w.length?w.at(-1)[1]:B?.current;
   let head;
   if(!B)head=card('Your journey',owner?empty('Tell me where you are to start the new chapter.')+btn('setup','Set up my journey','','pri'):empty('The journey has not been set up yet.'));
@@ -387,7 +464,7 @@ V.body=()=>{const B=D.body,w=weights(),cur=w.length?w.at(-1)[1]:B?.current;
   const gd=(D.gym||{}).d||{},ws=weekStart(today());
   const weeks=[...Array(8)].map((_,i)=>{const s=add(ws,(i-7)*7);return [fmt(s),gymWeek(s)]});
   const days=[...Array(14)].map((_,i)=>{const d=add(today(),i-13);return [String(parse(d).getDate()),ml(d)/1000]});
-  let h=`${cover('body')}${owner&&B&&dl?`<div class="chips">${btn('share','♡ Share my progress','','pri')}</div>`:''}${owner&&SUPABASE.url&&!window.claude?`<p class="sm">Link for people you share your progress with (it shows only weight, gym and water): <input readonly onfocus="this.select()" value="${esc(location.origin+location.pathname)}?view=progress"></p>`:''}<div class="full">${head}</div><div class="full">${card('Weight',lineChart(w,B?.goal)+(owner&&w.length?'<div class="chips">'+w.slice(-8).reverse().map(([d,v])=>btn('editWeigh',fmt(d)+' · '+v,d)).join('')+'</div>':''))}</div>
+  let h=`${cover('body')}${owner&&B&&dl?`<div class="chips">${btn('share','♡ Share my progress','','pri')}</div>`:''}${owner&&SUPABASE.url&&!false?`<p class="sm">Link for people you share your progress with (it shows only weight, gym and water): <input readonly onfocus="this.select()" value="${esc(location.origin+location.pathname)}?view=progress"></p>`:''}<div class="full">${head}</div><div class="full">${card('Weight',lineChart(w,B?.goal)+(owner&&w.length?'<div class="chips">'+w.slice(-8).reverse().map(([d,v])=>btn('editWeigh',fmt(d)+' · '+v,d)).join('')+'</div>':''))}</div>
   <div class="grid">${card('Gym calendar',monthHead(gymM,'gymMove')+monthGrid(gymM,(d,i)=>`<button class="day ${gd[d]?'gym':''} ${d===today()?'today':''}" ${owner&&d<=today()?`data-a="gym" data-id="${d}"`:'disabled'} aria-pressed="${!!gd[d]}">${i}</button>`))}${card('Days per week',gymBlock()+barChart(weeks,7,[[3,'3'],[5,'5']],'days','Gym days per week'))}</div>
   <div class="grid">${card('Water today',waterBlock())}${card('Last 14 days',barChart(days,Math.max(3.5,...days.map(d=>d[1])),[[2,'2 L'],[3,'3 L']],'L','Water per day'))}</div>`;
   if(owner){const ms=((D.measures||{}).list||[]).slice().sort((a,b)=>b.date.localeCompare(a.date)),ph=list('photos').sort((a,b)=>b.date.localeCompare(a.date));
@@ -483,9 +560,13 @@ V.me=()=>{const M=D.me||{},sec=filt.me;let body;
     body=`<div class="head"><h3>Diary</h3><span>${btn('lock','Lock')} ${btn('newEntry','+ New entry','','pri')}</span></div>${search('diary','Search your diary…')}${l.map(e=>{const p=diaryPlain[e.id],day=fmt(e.date,{weekday:'long',day:'numeric',month:'long',year:'numeric'});return fold('d'+e.id,`<span class="kicker">${day}</span>`,`<div class="head"><h3>${esc(p?p.title:'…')}</h3>${p?btn('editEntry','Edit',e.id):''}</div><p class="pre">${esc(p?p.text:'')}</p>`,'card full',sa(day,e.date,p&&p.title,p&&p.text))}).join('')||empty('A blank page.')}`}
   return `${cover('me')}${chips('me',[['self','Becoming'],['notes','Notes'],['vision','Vision board'],['bucket','Bucket list'],['memories','Memories'],['favorites','Favorites'],['year','Year in review'],['letters','Letters'],['diary','Diary']])}${body}`};
 
-function openSubject(id){const sub=(D.study?.subjects||[]).find(x=>x.id===id);if(!sub)return;const grades=sub.gradeItems||[],legacy=(sub.grades||'').split(/[;\s]+/).map(num).filter(v=>v!==null),vals=grades.length?grades.map(x=>num(x.value)).filter(v=>v!==null):legacy,avg=vals.length?r1(vals.reduce((a,b)=>a+b,0)/vals.length):'—';const acts=events().filter(e=>e.subject===sub.name).sort((a,b)=>a.date.localeCompare(b.date)),files=list('studyFiles').filter(f=>f.subjectId===id);const d=$('#dlg');d.innerHTML=`<h2>${esc(sub.name)}</h2><p class="sm">${esc(sub.semester||'')} ${sub.teacher?'· '+esc(sub.teacher):''}</p><div class="stats-strip"><div><strong>${avg}</strong><span class="sm">Current average</span></div><div><strong>${vals.length}</strong><span class="sm">Assessments</span></div><div><strong>${sub.abs||0}${sub.max?' / '+sub.max:''}</strong><span class="sm">Absences</span></div></div><div class="head"><h3>Grades</h3>${btn('addGrade','+ Grade',id)}</div>${grades.map(g=>`<div class="row"><div class="grow">${esc(g.name||'Assessment')}<div class="sm">${esc(g.date||'')}</div></div><b>${esc(g.value)}</b></div>`).join('')||legacy.map((v,i)=>`<div class="row"><div class="grow">Existing grade ${i+1}</div><b>${v}</b></div>`).join('')||empty('No grades entered yet.')}<div class="head"><h3>Activities & exams</h3>${btn('newSubjectEvent','+ Activity',id)}</div>${acts.map(e=>`<div class="row"><div class="grow"><b>${esc(e.title)}</b><div class="sm">${fmt(e.date)} · ${esc(e.type)}</div></div>${btn('editEvent','Edit',e.id)}</div>`).join('')||empty('No activities linked to this subject.')}<div class="head"><h3>Study library</h3>${btn('newStudyFile','+ Material',id)}</div>${files.map(f=>`<div class="row"><div class="grow"><b>${esc(f.title)}</b><div class="sm">${esc(f.kind||'Link')} ${f.note?'· '+esc(f.note):''}</div>${f.content?`<p class="sm pre">${esc(f.content)}</p>`:''}</div>${f.url?`<a class="btn" href="${esc(https(f.url))}" target="_blank" rel="noopener">Open</a>`:''} ${btn('editStudyFile','Edit',f.id)}</div>`).join('')||empty('Add summaries, PDFs, slide decks and useful links here.')}<div class="actions"><button class="x">Close</button></div>`;d.querySelector('.x').onclick=()=>d.close();if(!d.open)d.showModal()}
+function openSubject(id){const sub=(D.study?.subjects||[]).find(x=>x.id===id);if(!sub)return;studySubjectId=id;studySemester=sub.semester||studySemester;render()}
 function addGrade(id){const sub=(D.study?.subjects||[]).find(x=>x.id===id);if(!sub)return;form('Add assessment',[{k:'name',l:'Assessment name',req:1},{k:'value',l:'Grade',t:'number',req:1},{k:'date',l:'Date',t:'date',d:today()}],{},o=>{const v=num(o.value);if(v===null||v<0||v>10){toast('Enter a grade from 0 to 10.');return false}patch('study','subjects',id,s=>(s.gradeItems=[...(s.gradeItems||[]),{...o,value:v}],s));setTimeout(()=>openSubject(id),80)})}
-function studyFileForm(id,subjectId){const old=(C.studyFiles||{})[id]||{};form(old.id?'Edit material':'Add study material',[{k:'title',l:'Title',req:1},{k:'kind',l:'Type',t:'select',o:['Summary','PDF','Slides','Presentation','Link','Other']},{k:'storagePath',t:'hidden'},{k:'fileName',t:'hidden'},{k:'upload',l:'Upload a PDF / presentation / document (max 25 MB)',t:'file',accept:'.pdf,.ppt,.pptx,.doc,.docx,.xls,.xlsx,.txt,.jpg,.jpeg,.png'},{k:'url',l:'Or paste a Google Drive / OneDrive / web link',t:'url'},{k:'content',l:'Summary / notes (optional)',t:'area',rows:7},{k:'note',l:'Short note',t:'area',rows:2},{k:'subjectId',l:'Subject',t:'hidden'}],{...old,subjectId:subjectId||old.subjectId},o=>{if(!o.url&&!o.content){toast('Add a file, link or summary.');return false}o.id=o.id||uid();put('studyFiles',o);setTimeout(()=>openSubject(o.subjectId),80)},old.id?()=>drop('studyFiles',old.id):null)}
+function noteForm(id,subjectId,ref,mode){const old=(C.studyFiles||{})[id]||{},tpl=mode==='Lecture'?'Topic:\n\nSummary:\n\nQuestions:\n\nReview:\n':'';
+  form(old.id?'Edit note':mode==='Quick'?'Quick note':'Class note',[{k:'title',l:'Title',req:1},{k:'date',l:'Date',t:'date'},{k:'tags',l:'Tags (separate with commas: exam, practical, review)'},{k:'content',l:'Note',t:'area',rows:mode==='Quick'?3:12},{k:'url',l:'Link (optional: Drive, Notion, GoodNotes)',t:'url'},{k:'ref',t:'hidden'},{k:'subjectId',t:'hidden'}],
+  {...old,kind:'Note',date:old.date||today(),content:old.content||tpl,ref:old.ref??ref,subjectId:old.subjectId||subjectId},
+  o=>{const c=(o.content||'').trim();if((!c||c===tpl.trim())&&!o.url){toast('Write something or add a link.');return false}o.kind='Note';o.id=o.id||uid();put('studyFiles',o);studyTab=o.ref?'lessons':'notes';setTimeout(()=>openSubject(o.subjectId),80)},old.id?()=>drop('studyFiles',old.id):null)}
+function studyFileForm(id,subjectId,defaultKind=''){const old=(C.studyFiles||{})[id]||{};form(old.id?'Edit material':'Add study item',[{k:'title',l:'Title',req:1},{k:'kind',l:'Type',t:'select',o:['Note','Summary','PDF','Slides','Presentation','Link','Other']},{k:'date',l:'Class date',t:'date'},{k:'storagePath',t:'hidden'},{k:'fileName',t:'hidden'},{k:'upload',l:'Upload a PDF / presentation / document (max 25 MB)',t:'file',accept:'.pdf,.ppt,.pptx,.doc,.docx,.xls,.xlsx,.txt,.jpg,.jpeg,.png'},{k:'url',l:'Or paste a Google Drive / OneDrive / web link',t:'url'},{k:'content',l:'Summary / notes (optional)',t:'area',rows:7},{k:'note',l:'Short note',t:'area',rows:2},{k:'subjectId',l:'Subject',t:'hidden'}],{...old,kind:old.kind||defaultKind||'Link',subjectId:subjectId||old.subjectId},o=>{if(!o.url&&!o.content){toast('Add a file, link or summary.');return false}if(o.kind==='Note'&&!o.content.trim()){toast('Write the note before saving.');return false}o.id=o.id||uid();put('studyFiles',o);setTimeout(()=>openSubject(o.subjectId),80)},old.id?()=>drop('studyFiles',old.id):null)}
 function letterForm(id){const old=(C.letters||{})[id]||{};form(old.id?'Edit letter':'Letter to my future self',[{k:'title',l:'Title',d:'Dear future me'},{k:'open',l:'Open on',t:'date',req:1},{k:'text',l:'Your letter',t:'area',rows:12,req:1}],old,o=>{o.id=o.id||uid();put('letters',o)},old.id?()=>drop('letters',old.id):null)}
 function restoreCloudBackup(){if(!sess?.uid)return toast('Cloud restore is available on the signed-in GitHub Pages version.');const d=$('#dlg');d.innerHTML=`<h3>Restore cloud backup</h3><p class="sm">Choose the date of a daily snapshot. This restores records and private media from that date. Records created after the snapshot are not deleted, but matching records are replaced by their saved versions.</p><label>Backup date<input id="cloudBackupDate" type="date" required></label><div class="actions"><button class="x">Cancel</button><button class="pri" id="runCloudRestore">Restore selected date</button></div>`;d.querySelector('.x').onclick=()=>d.close();d.querySelector('#runCloudRestore').onclick=async()=>{const date=d.querySelector('#cloudBackupDate').value;if(!date)return toast('Choose a backup date.');if(!confirm('Restore the snapshot from '+date+'? Current records with matching paths will be overwritten by that snapshot.'))return;try{if(Date.now()>sess.exp)await refreshSess();const r=await fetch(sbase()+'/functions/v1/restore-user-data',{method:'POST',headers:{apikey:SUPABASE.key,Authorization:'Bearer '+sess.access,'Content-Type':'application/json'},body:JSON.stringify({date})}),j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Cloud restore failed. Deploy the restore-user-data function first.');d.close();toast('Restored '+j.recordsRestored+' records and '+j.mediaRestored+' files. Reloading…');setTimeout(()=>location.reload(),1200)}catch(e){console.error(e);toast(e.message||'Cloud restore failed.')}};if(!d.open)d.showModal()}
 function backupData(){return {format:'life-in-progress-backup',version:1,createdAt:new Date().toISOString(),D:clone(D),C:clone(C)}}
@@ -533,7 +614,7 @@ function editList(name,id,title,fields,init){const key=name==='me'?'goals':name=
   form((item.id?'Edit ':'New ')+title,fields,item,async o=>{if(!o.id)o.id=uid();
     if(name==='shows'&&o.status==='Finished'&&!o.finishedOn)o.finishedOn=today();
     if(hasArt){
-      if(o.title&&!o.cover&&!o.img&&window.claude)toast('Automatic covers only work on your own site (GitHub). Add a photo yourself here.');
+      if(o.title&&!o.cover&&!o.img&&false)toast('Automatic covers only work on your own site (GitHub). Add a photo yourself here.');
       else if(o.title&&!o.cover&&!o.img){toast('Looking for the cover…');const r=(await lookup(name==='books'?'Book':(o.type||'Series'),o.title,o.author))[0];
         if(r){FILL.forEach(k=>{if(r[k]&&!o[k]&&fields.some(f=>f.k===k))o[k]=String(r[k])});if(norm(r.title).includes(norm(o.title)))o.title=r.title;toast(r.cover?'Found “'+r.title+'”. You can change it in Edit.':'No cover found for this title.')}else toast('No cover found. You can add your own photo in Edit.')}
       const {img,imgStoragePath,...rest}=o;if(img&&img!==(C.art||{})[o.id]?.img)put('art',{id:o.id,img,storagePath:imgStoragePath||''});o=rest}
@@ -575,26 +656,26 @@ const A={
  share:()=>shareProgress(),
  water:id=>{const d={...((D.water||{}).d||{})};d[today()]=Math.max(0,ml(today())+(+id));save('water',{d})},
  gym:id=>{const d={...((D.gym||{}).d||{})};if(d[id])delete d[id];else d[id]=1;save('gym',{d})},
- calMove:(id,el)=>{calM=new Date(calM.getFullYear(),calM.getMonth()+(+el.dataset.v),1);render();loadGoogle()},
+ calMove:(id,el)=>{calM=new Date(calM.getFullYear(),calM.getMonth()+(+el.dataset.v),1);render()},
  gymMove:(id,el)=>{gymM=new Date(gymM.getFullYear(),gymM.getMonth()+(+el.dataset.v),1);render()},
  selDay:id=>{selDay=id;render()},
  filter:(id,el)=>{filt[el.dataset.k]=id;if(el.dataset.k==='me'&&id!=='diary')lock();render();decryptAll()},
  newEvent:id=>eventForm({date:id||today()}),newSubjectEvent:id=>{const sub=(D.study?.subjects||[]).find(x=>x.id===id);if(sub)eventForm({date:today(),subject:sub.name,type:'Assignment'})},
- editEvent:id=>{const e=events().find(x=>x.id===id);if(e)eventForm(e)},
+ editEvent:id=>{const e=events().find(x=>x.id===id)||gEvents.find(x=>x.id===id||x.gid===id);if(e)eventForm(e)},
  evDone:id=>patch('events','list',id,e=>(e.done=!e.done,e)),
- sync:()=>loadGoogle(true),
- connectGoogle:async()=>{try{await googleConnect();toast('Google Calendar connected.');if(calId())loadGoogle(true);else A.pickCal()}catch(e){console.error(e);toast(gErr(e))}},
+ sync:()=>syncGoogleCalendar(),
+ connectGoogle:async()=>{try{if(mcp){gAuthorized=true;if(calId())await syncGoogleCalendar();else await A.pickCal()}else{await googleConnect();gAuthorized=true;toast('Google Calendar connected.');if(calId())await syncGoogleCalendar();else await A.pickCal()}}catch(e){console.error(e);toast(gErr(e))}},
  pickCal:async()=>{try{let list;if(mcp){const res=await mcp.callTool(GC,'list_calendars',{pageSize:250},{cache:false});list=(res.payload||{}).calendars||(res.payload||{}).items||[]}else{const res=await googleApi('users/me/calendarList?maxResults=250');list=res.items||[]}calendars=list;
    if(!calendars.length)return toast('No calendars found.');
-   form('Choose calendar',[{k:'calendarId',l:'Calendar for Life in Progress',t:'select',o:calendars.map(c=>[c.id,c.summary||c.id])}],{calendarId:calId()},o=>{save('settings',{...doc('settings'),calendarId:o.calendarId,calendarName:calendars.find(c=>c.id===o.calendarId)?.summary||''});gKey='';gEvents=[];setTimeout(()=>loadGoogle(true),100)})}catch(e){console.error(e);toast(gErr(e))}},
+   form('Choose calendar',[{k:'calendarId',l:'Calendar for Life in Progress',t:'select',o:calendars.map(c=>[c.id,c.summary||c.id])}],{calendarId:calId()},o=>{save('settings',{...doc('settings'),calendarId:o.calendarId,calendarName:calendars.find(c=>c.id===o.calendarId)?.summary||'',googleDeleteQueue:doc('settings').googleDeleteQueue||[]});gKey='';gEvents=[];gState='idle';gAuthorized=true;render();toast('Calendar selected. Click Sync calendar when you want to synchronize.')})}catch(e){console.error(e);toast(gErr(e))}},
  newTodo:()=>editList('todos','', 'task',F.todo),editTodo:id=>editList('todos',id,'task',F.todo),
  todo:id=>{const t=todos().find(x=>x.id===id);if(t&&!t.done)logDone(t.title,'task');patch('todos','list',id,t=>(t.done=!t.done,t))},
  clearTodos:()=>save('todos',{list:todos().filter(t=>!t.done)}),
  newChore:()=>editList('chores','','routine',F.chore),editChore:id=>editList('chores',id,'routine',F.chore),
  choreDone:id=>{const c=chores().find(x=>x.id===id);if(!c)return;patch('chores','list',id,c=>(c.last=today(),c));logDone(c.name,'chore')},
  newLog:()=>editList('done','','entry',F.log,{date:today()}),editLog:id=>editList('done',id,'entry',F.log),
- newSub:()=>editList('study','','subject',F.sub,studySemester?{semester:studySemester}:undefined),editSub:id=>editList('study',id,'subject',F.sub),openSemester:id=>{studySemester=id;render()},backSemesters:()=>{studySemester='';render()},
- openSubject:id=>openSubject(id),addGrade:id=>addGrade(id),newStudyFile:id=>studyFileForm('',id),editStudyFile:id=>studyFileForm(id),
+ newSub:()=>editList('study','','subject',F.sub,studySemester?{semester:studySemester}:undefined),editSub:id=>editList('study',id,'subject',F.sub),openSemester:id=>{studySemester=id;studySubjectId='';render()},backSubjects:()=>{studySubjectId='';render()},backSemesters:()=>{studySemester='';studySubjectId='';render()},
+ openSubject:id=>{studyTab='lessons';openSubject(id)},studyTab:id=>{studyTab=id;render()},newLessonNote:id=>{const m=(C.studyFiles||{})[id];if(m)noteForm('',m.subjectId,m.id,'Lecture')},newNote:id=>noteForm('',id,'','Lecture'),newQuickNote:id=>noteForm('',id,'','Quick'),editNote:id=>noteForm(id),addGrade:id=>addGrade(id),newStudyFile:id=>studyFileForm('',id),newStudyNote:id=>studyFileForm('',id,'Note'),editStudyFile:id=>studyFileForm(id),
  absence:id=>patch('study','subjects',id,s=>(s.abs=(+s.abs||0)+1,s)),
  newShow:()=>editList('shows','','title',F.show(filt.culture==='movies'?'Movie':'Series')),editShow:id=>editList('shows',id,'title',F.show()),
  importShows:()=>importList('shows'),importBooks:()=>importList('books'),
@@ -747,13 +828,13 @@ function render(){
   if(loading&&!loadWarn&&!names.some(n=>D[n]||C[n]))return;
   const typed=$('#unlock')?.elements.pw.value,focusQ=document.activeElement?.dataset?.q;
   $('#main').classList.toggle('enter',shown!==tab);if(shown!==tab){shown=tab;clearTimeout(enterT);enterT=setTimeout(()=>{$('#main').classList.remove('enter');entered=tab},900)}else if(entered!==tab)$('#main').classList.add('enter');
-  $('#main').innerHTML=(local?'<p class="notice">Preview mode: changes stay in this browser only. Open the page signed in to Claude to save and sync.</p>':'')+(loading&&loadWarn?'<p class="notice">Some data has not loaded yet, so it may be out of date. Check your connection.</p>':'')+(!owner?'<p class="notice">Shared view · training, water and weight progress. Read only.</p>':'')+V[tab]();
+  $('#main').innerHTML=(local?'<p class="notice">Preview mode: changes stay in this browser only. Open the site and sign in to save and sync.</p>':'')+(loading&&loadWarn?'<p class="notice">Some data has not loaded yet, so it may be out of date. Check your connection.</p>':'')+(!owner?'<p class="notice">Shared view · training, water and weight progress. Read only.</p>':'')+V[tab]();
   $('#quickAddBtn').hidden=!owner;$('#globalSearchBtn').hidden=!owner;
   if(owner&&!$('#quickFab')){const fab=document.createElement('button');fab.id='quickFab';fab.className='quick-fab';fab.type='button';fab.textContent='+';fab.title='Quick add';fab.onclick=quickAdd;document.body.appendChild(fab)}if(!owner)$('#quickFab')?.remove();
   const f=focusQ&&$('#main [data-q="'+focusQ+'"]');if(f){f.focus();f.setSelectionRange(f.value.length,f.value.length)}applySearch();
   if(typed&&$('#unlock'))$('#unlock').elements.pw.value=typed;
 }
-function route(){const h=location.hash.slice(1);const next=V[h]?h:'today';if(next!=='me')lock();tab=next;render();if(tab==='study'||tab==='today')loadGoogle()}
+function route(){const h=location.hash.slice(1);const next=V[h]?h:'today';if(next!=='me')lock();tab=next;render()}
 addEventListener('hashchange',route);
 if('serviceWorker' in navigator && location.protocol.startsWith('http')) addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(e=>console.warn('PWA service worker:',e)));
 $('#outBtn').onclick=signOut;
@@ -765,18 +846,18 @@ let day=today();setInterval(()=>{if(today()!==day){day=today();selDay=day;$('#da
 
 (async()=>{
   owner=null;
-  const c=window.claude;
+  const c=null; // Standalone site: no Claude or MCP integration.
   if(!c)dl={save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}};
   if(!c&&SUPABASE.url&&SUPABASE.key){try{await supaStart()}catch(e){console.error(e);db=null}}
-  if(c){db=await c.use('db');const user=await c.use('user');if(db&&user){const isO=await user.isOwner();me=await user.id();if(isO&&!me){db=null}else owner=isO}else db=null}
+  
   if(!db){
-    if(c||SUPABASE.url){$('#main').innerHTML='<p class="notice">Your data could not be reached. '+(c?'Sign in to Claude':'Check your connection')+' and reload this page.</p>';return}
+    if(c||SUPABASE.url){$('#main').innerHTML='<p class="notice">Your data could not be reached. '+'Check your connection'+' and reload this page.</p>';return}
     local=true;owner=true;try{const s=JSON.parse(lsGet('lip-preview')||'{}');Object.assign(D,s.D);Object.assign(C,s.C)}catch(e){}
   }else subscribe();
   route();
   if(!c&&SUPABASE.url&&owner)$('#outBtn').hidden=false;
-  if(c&&owner){dl=await c.use('downloads');render();mcp=await c.use('mcp');render()}
-  let synced=false;const w=setInterval(()=>{if(mcp&&calId()&&!synced){synced=true;loadGoogle(true);clearInterval(w)}},700);
+  
+  // Google Calendar is intentionally never contacted on page load. Sync only after an explicit user action.
 })();
 </script>
 </body>
