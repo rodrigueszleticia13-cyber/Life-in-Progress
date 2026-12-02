@@ -1,19 +1,15 @@
 {
-  "id": "./",
   "name": "Life in Progress",
   "short_name": "Life in Progress",
-  "description": "Seu espaço pessoal para estudos, rotina, livros e planos.",
-  "lang": "pt-BR",
+  "description": "A personal space for planning, studying, memories and little things in life.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "display_override": ["standalone", "minimal-ui"],
-  "orientation": "any",
-  "background_color": "#f8f3ec",
+  "orientation": "portrait-primary",
+  "background_color": "#f4eee8",
   "theme_color": "#6e1f35",
   "icons": [
-    {"src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
-    {"src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
-    {"src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
   ]
 }

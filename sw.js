@@ -1,10 +1,25 @@
-const CACHE_NAME = 'life-in-progress-shell-v2';
-const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
-self.addEventListener('install', event => event.waitUntil((async () => { const cache = await caches.open(CACHE_NAME); await cache.addAll(APP_SHELL); await self.skipWaiting(); })()));
-self.addEventListener('activate', event => event.waitUntil((async () => { const keys = await caches.keys(); await Promise.all(keys.filter(k => k.startsWith('life-in-progress-shell-') && k !== CACHE_NAME).map(k => caches.delete(k))); await self.clients.claim(); })()));
+const CACHE = 'life-in-progress-shell-v1';
+const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', event => {
+  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim()));
+});
 self.addEventListener('fetch', event => {
-  const req = event.request; if (req.method !== 'GET') return;
-  const url = new URL(req.url); if (url.origin !== self.location.origin) return;
-  if (req.mode === 'navigate') { event.respondWith((async () => { try { const fresh = await fetch(req); const cache = await caches.open(CACHE_NAME); cache.put('./index.html', fresh.clone()); return fresh; } catch (_) { return (await caches.match('./index.html')) || (await caches.match('./')); } })()); return; }
-  event.respondWith((async () => { const cached = await caches.match(req); if (cached) return cached; try { return await fetch(req); } catch (_) { return Response.error(); } })());
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return; // Never cache private Supabase or Google API responses.
+  if (req.mode === 'navigate') {
+    event.respondWith(fetch(req).then(response => {
+      const copy = response.clone(); caches.open(CACHE).then(cache => cache.put('./index.html', copy)); return response;
+    }).catch(() => caches.match('./index.html')));
+    return;
+  }
+  if (SHELL.some(path => new URL(path, self.location.href).pathname === url.pathname)) {
+    event.respondWith(caches.match(req).then(hit => hit || fetch(req).then(response => {
+      const copy = response.clone(); caches.open(CACHE).then(cache => cache.put(req, copy)); return response;
+    })));
+  }
 });
