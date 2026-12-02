@@ -108,7 +108,7 @@ svg[role=img]{max-height:300px}
 .finder{margin:-4px 0 12px}.fres{display:grid;gap:6px;margin-top:8px;font-size:13px;color:var(--mute)}
 .res{display:flex;gap:10px;align-items:center;text-align:left;border-radius:12px;width:100%}.res img{width:34px;height:50px;object-fit:cover;border-radius:3px}.res small{display:block;color:var(--mute)}
 @media(max-width:600px){.det{flex-direction:column}.posters{grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:12px}.bk img{height:150px}}
-.search{margin-bottom:14px;max-width:420px}.search input{border-radius:30px;padding:10px 18px;background:var(--card)}
+.library-actions{display:flex;flex-direction:column;align-items:flex-end;gap:7px;margin-left:auto}.library-actions button{min-width:132px}.library-toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0 14px;padding:10px 12px;border:1px solid var(--line);border-radius:15px;background:var(--soft)}.library-item{position:relative;display:inline-block;break-inside:avoid;vertical-align:top;width:max-content;max-width:100%}.posters .library-item{width:100%}.library-item .pick{position:absolute;z-index:2;top:7px;left:7px;background:var(--card);box-shadow:0 1px 5px #0002}.library-item .pst{width:100%}.library-item .bk{display:flex}.sort-control{max-width:190px}.search{margin-bottom:14px;max-width:420px}.search input{border-radius:30px;padding:10px 18px;background:var(--card)}
 [hidden]{display:none!important}
 .fold summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--accent)}
 .fold summary::-webkit-details-marker{display:none}.fold summary::after{content:'+';font-size:20px}.fold[open]>summary::after{content:'−'}
@@ -255,7 +255,10 @@ function gymBlock(){const w=gymWeek(weekStart(today())),did=((D.gym||{}).d||{})[
 
 /* ---------- state ---------- */
 let tab='today',calM=new Date(),gymM=new Date(),selDay=today();
-const filt={culture:'series',done:'week',showS:'All',showP:'All',bookS:'want',bookF:'All',recipe:'All',wish:'All',me:'self'};
+const filt={culture:'series',done:'week',showS:'All',showP:'All',bookS:'want',bookF:'All',cultureSort:'az',recipe:'All',wish:'All',me:'self'};
+const selectedCulture=new Set();
+const sortCulture=a=>a.slice().sort((x,y)=>{const c=norm(x.title).localeCompare(norm(y.title));return filt.cultureSort==='za'?-c:c});
+const cultureToolbar=()=>`<div class="library-toolbar"><div><b>${selectedCulture.size}</b> selected <button data-a="selectVisible">Select all visible</button> <button data-a="clearSelected">Clear</button></div><div><button data-a="bulkEdit" ${selectedCulture.size?'':'disabled'}>Edit selected</button> <button data-a="bulkDelete" ${selectedCulture.size?'':'disabled'}>Delete selected</button></div></div>`;
 let gEvents=[],gState='idle',gKey='',calendars=null,diaryKey=null,diaryPlain={},diaryTimer=null;
 
 /* ---------- events & calendar ---------- */
@@ -399,6 +402,7 @@ const sa=(...v)=>`data-s="${esc(norm(v.filter(Boolean).join(' ')))}"`;
 const search=(k,label)=>`<div class="search"><input type="search" data-q="${k}" value="${esc(query[k]||'')}" placeholder="${label}" aria-label="${label}" autocomplete="off"></div><p class="empty nores" hidden>Nothing found.</p>`;
 function applySearch(){const i=$('#main [data-q]');if(!i)return;const q=norm(query[i.dataset.q]).trim();let n=0;const all=document.querySelectorAll('#main [data-s]');all.forEach(el=>{const ok=el.dataset.s.includes(q);el.hidden=!ok;if(ok)n++});$('#main .nores').hidden=!q||n>0}
 document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.q;if(k){query[k]=e.target.value;applySearch()}});
+document.addEventListener('change',e=>{if(e.target.matches('[data-culture-pick]')){const id=e.target.dataset.culturePick;e.target.checked?selectedCulture.add(id):selectedCulture.delete(id);const n=$('.library-toolbar b');if(n)n.textContent=selectedCulture.size;$('.library-toolbar [data-a="bulkEdit"]').disabled=!selectedCulture.size;$('.library-toolbar [data-a="bulkDelete"]').disabled=!selectedCulture.size}if(e.target.matches('[data-culture-sort]')){filt.cultureSort=e.target.value;render()}});
 const openSet=new Set();
 const fold=(id,head,body,cls='',attrs='')=>`<details class="fold ${cls}" data-fold="${esc(id)}" ${openSet.has(id)?'open':''} ${attrs}><summary>${head}</summary><div class="fold-body">${body}</div></details>`;
 document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.fold){if(d.open)openSet.add(d.dataset.fold);else openSet.delete(d.dataset.fold)}},true);
@@ -407,11 +411,18 @@ const chips=(k,opts)=>`<div class="chips">${opts.map(o=>{const [v,l]=Array.isArr
 const BOOKF=['Physical','Kindle','Don’t have it yet'];
 const PLAT=['Netflix','Disney+','Max (HBO)','Prime Video','Apple TV+','Globoplay','Paramount+','Cinema','Other'];
 const SHOWST=['Want to watch','Watching','Finished','Paused','Dropped'];
-V.culture=()=>{const isS=filt.culture!=='books',isM=filt.culture==='movies';let body;
-  if(isS){const l=((D.shows||{}).list||[]).filter(s=>(isM?s.type==='Movie':s.type!=='Movie')&&(filt.showS==='All'||s.status===filt.showS)&&(filt.showP==='All'||s.where===filt.showP));
-    body=`<div class="head">${chips('showS',['All',...SHOWST])}${btn('newShow',isM?'+ Movie':'+ Series','','pri')} ${btn('importShows','Import list')}</div><div class="kicker">Where to watch</div>${chips('showP',['All',...PLAT.filter(p=>((D.shows||{}).list||[]).some(s=>s.where===p)||filt.showP===p)])}${search('shows',isM?'Search movies…':'Search series…')}<div class="reel"><div class="posters">${l.map(s=>`<button class="pst" data-a="openShow" data-id="${s.id}" ${sa(s.title,s.type,s.status,s.where,s.genre)}><span class="im">${esc(s.title)}${coverOf(s)?`<img src="${esc(coverOf(s))}" alt="" onerror="this.remove()">`:''}</span><span class="cap">${esc(s.title)}</span><span class="st">${esc([s.where,s.status].filter(Boolean).join(' · '))}</span></button>`).join('')||empty('Nothing in this list yet.')}</div></div>`}
-  else{const all=(D.books||{}).list||[],shelf=all.filter(b=>b.status===filt.bookS),l=shelf.filter(b=>filt.bookF==='All'||b.format===filt.bookF);
-    body=`<div class="head">${chips('bookS',[['want','Want to read'],['read','Read']])}${btn('newBook','+ Book','','pri')} ${btn('importBooks','Import list')}</div><div class="kicker">Where I have it</div>${chips('bookF',['All',...BOOKF].map(f=>[f,f+' ('+(f==='All'?shelf.length:shelf.filter(b=>b.format===f).length)+')']))}${search('books','Search by title or author…')}<p class="sm">${all.filter(b=>b.status==='read').length} books read</p><div class="bookcase">${l.map(b=>`<button class="bk" data-a="openBook" data-id="${b.id}" title="${esc(b.title)}" ${sa(b.title,b.author,b.format,b.genre)}>${coverOf(b)?`<img src="${esc(coverOf(b))}" alt="${esc(b.title)}" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'spine',textContent:this.alt}))">`:`<span class="spine">${esc(b.title)}</span>`}</button>`).join('')||empty('An empty shelf, full of possibilities.')}</div>`}
+V.culture=()=>{const isB=filt.culture==='books',isM=filt.culture==='movies';let body;
+  if(!isB){const all=((D.shows||{}).list||[]).filter(s=>s.type===(isM?'Movie':'Series'));
+    const filtered=all.filter(s=>(filt.showS==='All'||s.status===filt.showS)&&(filt.showP==='All'||s.where===filt.showP)),l=sortCulture(filtered);
+    body=`<div class="head"><div>${chips('showS',['All',...SHOWST])}</div><div class="library-actions">${btn('newShow',isM?'+ Movie':'+ Series','','pri')}${btn('importShows','Import list')}</div></div>
+    <div class="head"><span class="kicker">Sort by title</span><select class="sort-control" data-culture-sort><option value="az" ${filt.cultureSort==='az'?'selected':''}>Name A–Z</option><option value="za" ${filt.cultureSort==='za'?'selected':''}>Name Z–A</option></select></div>
+    ${cultureToolbar()}<div class="kicker">Where to watch</div>${chips('showP',['All',...PLAT.filter(p=>all.some(s=>s.where===p)||filt.showP===p)])}${search('shows',isM?'Search movies…':'Search series…')}
+    <div class="reel"><div class="posters">${l.map(s=>`<div class="library-item"><input class="pick" type="checkbox" data-culture-pick="${s.id}" ${selectedCulture.has(s.id)?'checked':''} aria-label="Select ${esc(s.title)}"><button class="pst" data-a="openShow" data-id="${s.id}" ${sa(s.title,s.type,s.status,s.where,s.genre)}><span class="im">${esc(s.title)}${coverOf(s)?`<img src="${esc(coverOf(s))}" alt="" onerror="this.remove()">`:''}</span><span class="cap">${esc(s.title)}</span><span class="st">${esc([s.where,s.status].filter(Boolean).join(' · '))}</span></button></div>`).join('')||empty('Nothing in this list yet.')}</div></div>`}
+  else{const all=(D.books||{}).list||[],shelf=all.filter(b=>b.status===filt.bookS),filtered=shelf.filter(b=>filt.bookF==='All'||b.format===filt.bookF),l=sortCulture(filtered);
+    body=`<div class="head"><div>${chips('bookS',[['want','Want to read'],['read','Read']])}</div><div class="library-actions">${btn('newBook','+ Book','','pri')}${btn('importBooks','Import list')}</div></div>
+    <div class="head"><span class="kicker">Sort by title</span><select class="sort-control" data-culture-sort><option value="az" ${filt.cultureSort==='az'?'selected':''}>Name A–Z</option><option value="za" ${filt.cultureSort==='za'?'selected':''}>Name Z–A</option></select></div>
+    ${cultureToolbar()}<div class="kicker">Where I have it</div>${chips('bookF',['All',...BOOKF].map(f=>[f,f+' ('+(f==='All'?shelf.length:shelf.filter(b=>b.format===f).length)+')']))}${search('books','Search by title or author…')}<p class="sm">${all.filter(b=>b.status==='read').length} books read</p>
+    <div class="bookcase">${l.map(b=>`<div class="library-item"><input class="pick" type="checkbox" data-culture-pick="${b.id}" ${selectedCulture.has(b.id)?'checked':''} aria-label="Select ${esc(b.title)}"><button class="bk" data-a="openBook" data-id="${b.id}" title="${esc(b.title)}" ${sa(b.title,b.author,b.format,b.genre)}>${coverOf(b)?`<img src="${esc(coverOf(b))}" alt="${esc(b.title)}" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'spine',textContent:this.alt}))">`:`<span class="spine">${esc(b.title)}</span>`}</button></div>`).join('')||empty('An empty shelf, full of possibilities.')}</div>`}
   return `${cover('culture')}${chips('culture',[['series','Series'],['movies','Movies'],['books','Books']])}${body}`};
 
 const cats=()=>D.cats?D.cats.list:['Beauty','Home','Miscellaneous'];
@@ -499,6 +510,11 @@ const F={
 
 /* ---------- actions ---------- */
 const A={
+ selectVisible:()=>{document.querySelectorAll('#main [data-culture-pick]').forEach(x=>{if(!x.closest('[hidden]')&&!x.parentElement.querySelector('[data-s][hidden]'))selectedCulture.add(x.dataset.culturePick)});render()},
+ clearSelected:()=>{selectedCulture.clear();render()},
+ bulkDelete:()=>{if(!selectedCulture.size)return;if(!confirm('Delete '+selectedCulture.size+' selected items?'))return;const ids=new Set(selectedCulture),name=filt.culture==='books'?'books':'shows',old=(D[name]||{}).list||[];save(name,{...doc(name),list:old.filter(x=>!ids.has(x.id))});selectedCulture.clear();toast('Selected items deleted.')},
+ bulkEdit:()=>{if(!selectedCulture.size)return;const isB=filt.culture==='books',ids=new Set(selectedCulture),fields=isB?[{k:'status',l:'Shelf',t:'select',o:[['want','Want to read'],['read','Read']]},{k:'format',l:'Where I have it',t:'select',o:[['','—'],...BOOKF]}]:[{k:'status',l:'Status',t:'select',o:SHOWST}];form('Edit selected items',fields,{},o=>{const name=isB?'books':'shows',old=(D[name]||{}).list||[];save(name,{...doc(name),list:old.map(x=>ids.has(x.id)?{...x,...o}:x)});selectedCulture.clear();toast('Selected items updated.')})},
+
  openShow:id=>{const x=((D.shows||{}).list||[]).find(v=>v.id===id);if(!x)return;detail(x.title,coverOf(x),[[x.type,x.status,x.year].filter(Boolean),[x.genre].filter(Boolean),x.where?['Watch on '+x.where]:[],x.network?['Original network: '+x.network]:[],x.ep?['Stopped at '+x.ep]:[],x.score?[x.score+' / 10']:[]],x.synopsis,btn('editShow','Edit',id,'pri'))},
  openBook:id=>{const x=((D.books||{}).list||[]).find(v=>v.id===id);if(!x)return;detail(x.title,coverOf(x),[[x.author].filter(Boolean),[x.genre,x.year,x.pages&&x.pages+' pages'].filter(Boolean),[x.format,x.status==='read'?'Read':'Want to read'].filter(Boolean),x.score?[x.score+' / 10']:[]],x.synopsis,(x.status==='want'?btn('bookRead','Mark as read',id,'pri'):'')+btn('editBook','Edit',id))},
  newPin:()=>pinForm(''),editPin:id=>pinForm(id),
