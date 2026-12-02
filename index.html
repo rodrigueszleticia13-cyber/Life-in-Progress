@@ -255,7 +255,7 @@ function gymBlock(){const w=gymWeek(weekStart(today())),did=((D.gym||{}).d||{})[
 
 /* ---------- state ---------- */
 let tab='today',calM=new Date(),gymM=new Date(),selDay=today();
-const filt={culture:'shows',done:'week',showS:'All',showP:'All',bookS:'want',bookF:'All',recipe:'All',wish:'All',me:'self'};
+const filt={culture:'series',done:'week',showS:'All',showP:'All',bookS:'want',bookF:'All',recipe:'All',wish:'All',me:'self'};
 let gEvents=[],gState='idle',gKey='',calendars=null,diaryKey=null,diaryPlain={},diaryTimer=null;
 
 /* ---------- events & calendar ---------- */
@@ -373,7 +373,7 @@ function jsonp(url){return new Promise((res,rej)=>{const cb='lipcb'+uid(),sc=doc
 async function lookup(kind,q,author){
   try{
     if(TMDB_KEY&&kind!=='Book'){try{const r=await tmdb(kind,q);if(r.length)return r}catch(e){console.error(e)}}
-    if(kind==='Series'){const r=await getJSON('https://api.tvmaze.com/search/shows?q='+encodeURIComponent(q));return r.slice(0,6).map(({show:x})=>({title:x.name,year:(x.premiered||'').slice(0,4),genre:(x.genres||[]).join(', '),synopsis:plain(x.summary),cover:https((x.image||{}).original||(x.image||{}).medium),network:(x.webChannel||x.network||{}).name||''}))}
+    if(kind==='Series'){const r=await getJSON('https://api.tvmaze.com/search/shows?q='+encodeURIComponent(q));return r.slice(0,6).map(({show:x})=>({title:x.name,year:(x.premiered||'').slice(0,4),genre:(x.genres||[]).join(', '),synopsis:plain(x.summary),cover:https((x.image||{}).original||(x.image||{}).medium),network:(x.webChannel||x.network||{}).name||'',where:platOf([(x.webChannel||x.network||{}).name||''])}))}
     if(kind==='Movie'){const u='https://itunes.apple.com/search?media=movie&entity=movie&country=BR&limit=6&term='+encodeURIComponent(q);let r;try{r=await getJSON(u)}catch(e){r=await jsonp(u)}return (r.results||[]).map(m=>({title:m.trackName,year:(m.releaseDate||'').slice(0,4),genre:m.primaryGenreName||'',synopsis:plain(m.longDescription||m.shortDescription),cover:https((m.artworkUrl100||'').replace('100x100bb','600x600bb'))}))}
     const qa=(q+' '+(author||'')).trim();
     try{const r=await getJSON('https://www.googleapis.com/books/v1/volumes?country=BR&printType=books&maxResults=10&q='+encodeURIComponent(qa));const out=(r.items||[]).map(it=>{const v=it.volumeInfo||{};return {title:v.title+(v.subtitle?': '+v.subtitle:''),author:(v.authors||[]).join(', '),year:(v.publishedDate||'').slice(0,4),genre:(v.categories||[]).join(', '),pages:v.pageCount||'',synopsis:plain(v.description),cover:https((v.imageLinks||{}).thumbnail||(v.imageLinks||{}).smallThumbnail).replace('&edge=curl','').replace('zoom=1','zoom=2')||'https://books.google.com/books/content?id='+it.id+'&printsec=frontcover&img=1&zoom=1'}});if(out.length)return out}catch(e){console.error(e)}
@@ -407,12 +407,12 @@ const chips=(k,opts)=>`<div class="chips">${opts.map(o=>{const [v,l]=Array.isArr
 const BOOKF=['Physical','Kindle','Don’t have it yet'];
 const PLAT=['Netflix','Disney+','Max (HBO)','Prime Video','Apple TV+','Globoplay','Paramount+','Cinema','Other'];
 const SHOWST=['Want to watch','Watching','Finished','Paused','Dropped'];
-V.culture=()=>{const isS=filt.culture==='shows';let body;
-  if(isS){const l=((D.shows||{}).list||[]).filter(s=>(filt.showS==='All'||s.status===filt.showS)&&(filt.showP==='All'||s.where===filt.showP));
-    body=`<div class="head">${chips('showS',['All',...SHOWST])}${btn('newShow','+ Series or movie','','pri')}</div><div class="kicker">Where to watch</div>${chips('showP',['All',...PLAT.filter(p=>((D.shows||{}).list||[]).some(s=>s.where===p)||filt.showP===p)])}${search('shows','Search series and movies…')}<div class="reel"><div class="posters">${l.map(s=>`<button class="pst" data-a="openShow" data-id="${s.id}" ${sa(s.title,s.type,s.status,s.where,s.genre)}><span class="im">${esc(s.title)}${coverOf(s)?`<img src="${esc(coverOf(s))}" alt="" onerror="this.remove()">`:''}</span><span class="cap">${esc(s.title)}</span><span class="st">${esc([s.where,s.status].filter(Boolean).join(' · '))}</span></button>`).join('')||empty('Nothing in this list yet.')}</div></div>`}
+V.culture=()=>{const isS=filt.culture!=='books',isM=filt.culture==='movies';let body;
+  if(isS){const l=((D.shows||{}).list||[]).filter(s=>(isM?s.type==='Movie':s.type!=='Movie')&&(filt.showS==='All'||s.status===filt.showS)&&(filt.showP==='All'||s.where===filt.showP));
+    body=`<div class="head">${chips('showS',['All',...SHOWST])}${btn('newShow',isM?'+ Movie':'+ Series','','pri')} ${btn('importShows','Import list')}</div><div class="kicker">Where to watch</div>${chips('showP',['All',...PLAT.filter(p=>((D.shows||{}).list||[]).some(s=>s.where===p)||filt.showP===p)])}${search('shows',isM?'Search movies…':'Search series…')}<div class="reel"><div class="posters">${l.map(s=>`<button class="pst" data-a="openShow" data-id="${s.id}" ${sa(s.title,s.type,s.status,s.where,s.genre)}><span class="im">${esc(s.title)}${coverOf(s)?`<img src="${esc(coverOf(s))}" alt="" onerror="this.remove()">`:''}</span><span class="cap">${esc(s.title)}</span><span class="st">${esc([s.where,s.status].filter(Boolean).join(' · '))}</span></button>`).join('')||empty('Nothing in this list yet.')}</div></div>`}
   else{const all=(D.books||{}).list||[],shelf=all.filter(b=>b.status===filt.bookS),l=shelf.filter(b=>filt.bookF==='All'||b.format===filt.bookF);
-    body=`<div class="head">${chips('bookS',[['want','Want to read'],['read','Read']])}${btn('newBook','+ Book','','pri')}</div><div class="kicker">Where I have it</div>${chips('bookF',['All',...BOOKF].map(f=>[f,f+' ('+(f==='All'?shelf.length:shelf.filter(b=>b.format===f).length)+')']))}${search('books','Search by title or author…')}<p class="sm">${all.filter(b=>b.status==='read').length} books read</p><div class="bookcase">${l.map(b=>`<button class="bk" data-a="openBook" data-id="${b.id}" title="${esc(b.title)}" ${sa(b.title,b.author,b.format,b.genre)}>${coverOf(b)?`<img src="${esc(coverOf(b))}" alt="${esc(b.title)}" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'spine',textContent:this.alt}))">`:`<span class="spine">${esc(b.title)}</span>`}</button>`).join('')||empty('An empty shelf, full of possibilities.')}</div>`}
-  return `${cover('culture')}${chips('culture',[['shows','Series & Movies'],['books','Books']])}${body}`};
+    body=`<div class="head">${chips('bookS',[['want','Want to read'],['read','Read']])}${btn('newBook','+ Book','','pri')} ${btn('importBooks','Import list')}</div><div class="kicker">Where I have it</div>${chips('bookF',['All',...BOOKF].map(f=>[f,f+' ('+(f==='All'?shelf.length:shelf.filter(b=>b.format===f).length)+')']))}${search('books','Search by title or author…')}<p class="sm">${all.filter(b=>b.status==='read').length} books read</p><div class="bookcase">${l.map(b=>`<button class="bk" data-a="openBook" data-id="${b.id}" title="${esc(b.title)}" ${sa(b.title,b.author,b.format,b.genre)}>${coverOf(b)?`<img src="${esc(coverOf(b))}" alt="${esc(b.title)}" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'spine',textContent:this.alt}))">`:`<span class="spine">${esc(b.title)}</span>`}</button>`).join('')||empty('An empty shelf, full of possibilities.')}</div>`}
+  return `${cover('culture')}${chips('culture',[['series','Series'],['movies','Movies'],['books','Books']])}${body}`};
 
 const cats=()=>D.cats?D.cats.list:['Beauty','Home','Miscellaneous'];
 const brl=v=>num(v)===null?'':num(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -447,6 +447,23 @@ function idle(){clearTimeout(diaryTimer);diaryTimer=setTimeout(lock,5*60000)}
 function entryForm(e){const p=e.id?diaryPlain[e.id]:{};form(e.id?'Edit entry':'New entry',[{k:'date',l:'Date',t:'date',req:1,d:today()},{k:'title',l:'Title'},{k:'text',l:'Dear diary…',t:'area',rows:12,req:1}],{date:e.date,title:p.title,text:p.text},async o=>{if(!diaryKey){toast('Diary is locked.');return false}const id=e.id||uid(),x=await seal(diaryKey,{title:o.title||'Untitled',text:o.text});diaryPlain[id]={title:o.title||'Untitled',text:o.text,_ct:x.ct};put('diary',{id,date:o.date,...x})},e.id?()=>drop('diary',e.id):null)}
 
 /* ---------- generic list editing ---------- */
+async function importList(kind){
+  const lines=t=>String(t||'').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+  if(kind==='shows'||kind==='books'){
+    const isB=kind==='books',type=filt.culture==='movies'?'Movie':'Series';
+    const f=isB?[{k:'status',l:'Shelf for all',t:'select',o:[['want','Want to read'],['read','Read']],d:'want'},{k:'format',l:'Where I have them',t:'select',o:[['','—'],...BOOKF]},{k:'text',l:'List: one per line, Title; Author; score (score optional)',t:'area',rows:10}]
+      :[{k:'status',l:'Status for all',t:'select',o:SHOWST,d:'Want to watch'},{k:'text',l:'List of '+(type==='Movie'?'movies':'series')+': one per line, Title; score (score optional)',t:'area',rows:10}];
+    return form('Import list',f,{},async o=>{
+      const rows=lines(o.text).map(l=>l.split(';').map(s=>s.trim())),res=[];let i=0,n=0;
+      const seen=new Set((((D[kind]||{}).list)||[]).map(x=>norm(x.title)));
+      await Promise.all(Array.from({length:4},async()=>{while(i<rows.length){const k=i++,[t,a,b]=rows[k];
+        try{if(t&&!seen.has(norm(t))){seen.add(norm(t));const r=(await lookup(isB?'Book':type,t,isB?a:''))[0]||{};
+          const it={id:uid(),title:t,status:o.status};if(isB){it.format=o.format||''}else it.type=type;
+          FILL.forEach(x=>{if(r[x])it[x]=String(r[x])});if(r.title&&norm(r.title).includes(norm(t)))it.title=r.title;
+          const sc=num(isB?b:a);if(sc!==null)it.score=String(sc);res[k]=it}}catch(e){console.error(e)}
+        toast('Importing '+(++n)+' of '+rows.length+'…')}}));
+      const add=res.filter(Boolean);save(kind,{...doc(kind),list:[...(((D[kind]||{}).list)||[]),...add]});
+      toast('Added '+add.length+(rows.length>add.length?'. '+(rows.length-add.length)+' skipped (already in your list or empty).':'.'))})}}
 function editList(name,id,title,fields,init){const key=name==='me'?'goals':name==='study'?'subjects':'list';
   const base=name==='chores'?chores():(D[name]||{})[key]||[],found=base.find(x=>x.id===id)||init||{},hasArt=name==='shows'||name==='books';
   const item=hasArt&&(C.art||{})[found.id]?{...found,img:C.art[found.id].img}:found;
@@ -470,7 +487,7 @@ const F={
  todo:[{k:'title',l:'Task',req:1},{k:'date',l:'Date (optional)',t:'date'}],
  chore:[{k:'name',l:'Routine',req:1},{k:'every',l:'Repeat every (days)',t:'number',d:7,req:1},{k:'last',l:'Last done',t:'date'}],
  sub:[{k:'name',l:'Subject',req:1},{k:'teacher',l:'Professor'},{k:'schedule',l:'Schedule and room',t:'area',rows:2},{k:'grades',l:'Grades, separated by spaces or ; (e.g. 8,5 7 9)'},{k:'abs',l:'Absences',t:'number',d:0},{k:'max',l:'Maximum absences allowed',t:'number'},{k:'notes',l:'Notes',t:'area'}],
- show:()=>[{k:'title',l:'Title',req:1},{k:'type',l:'Type',t:'select',o:['Series','Movie']},{k:'k',t:'find'},{k:'status',l:'Status',t:'select',o:SHOWST,d:'Watching'},{k:'ep',l:'Stopped at (optional, e.g. S2 E4)'},{k:'where',l:'Where to watch',t:'select',o:[['','—'],...PLAT]},{k:'genre',l:'Genre'},{k:'year',l:'Year'},{k:'synopsis',l:'Synopsis',t:'area',rows:4},score,{k:'img',l:'Your own poster (optional)',t:'photo'},{k:'cover',t:'hidden'},{k:'network',t:'hidden'}],
+ show:(t)=>[{k:'title',l:'Title',req:1},{k:'type',l:'Type',t:'select',o:['Series','Movie'],d:t||'Series'},{k:'k',t:'find'},{k:'status',l:'Status',t:'select',o:SHOWST,d:'Watching'},{k:'ep',l:'Stopped at (optional, e.g. S2 E4)'},{k:'where',l:'Where to watch',t:'select',o:[['','—'],...PLAT]},{k:'genre',l:'Genre'},{k:'year',l:'Year'},{k:'synopsis',l:'Synopsis',t:'area',rows:4},score,{k:'img',l:'Your own poster (optional)',t:'photo'},{k:'cover',t:'hidden'},{k:'network',t:'hidden'}],
  book:()=>[{k:'title',l:'Title',req:1},{k:'author',l:'Author'},{k:'k',t:'find'},{k:'format',l:'Where I have it',t:'select',o:[['','—'],...BOOKF]},{k:'status',l:'Shelf',t:'select',o:[['want','Want to read'],['read','Read']]},{k:'genre',l:'Genre'},{k:'year',l:'Year'},{k:'pages',l:'Pages',t:'number'},{k:'synopsis',l:'Synopsis',t:'area',rows:4},score,{k:'img',l:'Your own cover (optional)',t:'photo'},{k:'cover',t:'hidden'}],
  recipe:[{k:'title',l:'Recipe',req:1},{k:'kind',l:'Category',t:'select',o:['Sweet','Savory']},{k:'time',l:'Time (minutes)',t:'number'},{k:'servings',l:'Servings',t:'number'},{k:'ingredients',l:'Ingredients (one per line)',t:'area',rows:6},{k:'steps',l:'Steps (one per line)',t:'area',rows:8},{k:'made',l:'I have made it',t:'check'},score,{k:'img',l:'Photo (optional)',t:'photo'}],
  wish:()=>[{k:'name',l:'Item',req:1},{k:'cat',l:'Category',t:'select',o:cats()},{k:'price',l:'Price (R$)'},{k:'link',l:'Link (https://…)',t:'url'},{k:'cheap',l:'Where it is cheapest'},{k:'priority',l:'Priority',t:'select',o:['High','Medium','Low'],d:'Medium'},{k:'notes',l:'Notes',t:'area',rows:3},{k:'img',l:'Photo',t:'photo'},{k:'bought',l:'Already bought',t:'check'}],
@@ -507,7 +524,8 @@ const A={
  newLog:()=>editList('done','','entry',F.log,{date:today()}),editLog:id=>editList('done',id,'entry',F.log),
  newSub:()=>editList('study','','subject',F.sub),editSub:id=>editList('study',id,'subject',F.sub),
  absence:id=>patch('study','subjects',id,s=>(s.abs=(+s.abs||0)+1,s)),
- newShow:()=>editList('shows','','title',F.show()),editShow:id=>editList('shows',id,'title',F.show()),
+ newShow:()=>editList('shows','','title',F.show(filt.culture==='movies'?'Movie':'Series')),editShow:id=>editList('shows',id,'title',F.show()),
+ importShows:()=>importList('shows'),importBooks:()=>importList('books'),
  newBook:()=>editList('books','','book',F.book(),{status:filt.bookS,format:filt.bookF==='All'?'':filt.bookF}),editBook:id=>editList('books',id,'book',F.book()),
  bookRead:id=>{patch('books','list',id,b=>(b.status='read',b));editList('books',id,'book',F.book())},
  newRecipe:()=>editItem('recipes','','recipe',F.recipe),editRecipe:id=>editItem('recipes',id,'recipe',F.recipe),
