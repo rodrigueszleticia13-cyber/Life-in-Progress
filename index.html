@@ -108,7 +108,7 @@ svg[role=img]{max-height:300px}
 .finder{margin:-4px 0 12px}.fres{display:grid;gap:6px;margin-top:8px;font-size:13px;color:var(--mute)}
 .res{display:flex;gap:10px;align-items:center;text-align:left;border-radius:12px;width:100%}.res img{width:34px;height:50px;object-fit:cover;border-radius:3px}.res small{display:block;color:var(--mute)}
 @media(max-width:600px){.det{flex-direction:column}.posters{grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:12px}.bk img{height:150px}}
-.library-actions{display:flex;flex-direction:column;align-items:flex-end;gap:7px;margin-left:auto}.library-actions button{min-width:132px}.library-toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0 14px;padding:10px 12px;border:1px solid var(--line);border-radius:15px;background:var(--soft)}.library-item{position:relative;display:inline-block;break-inside:avoid;vertical-align:top;width:max-content;max-width:100%}.posters .library-item{width:100%}.library-item .pick{position:absolute;z-index:2;top:7px;left:7px;background:var(--card);box-shadow:0 1px 5px #0002}.library-item .pst{width:100%}.library-item .bk{display:flex}.sort-control{max-width:190px}.search{margin-bottom:14px;max-width:420px}.search input{border-radius:30px;padding:10px 18px;background:var(--card)}
+.library-actions{display:flex;flex-direction:column;align-items:flex-end;gap:7px;margin-left:auto}.library-actions button{min-width:132px}.library-toolbar{position:fixed;z-index:30;left:50%;bottom:20px;transform:translateX(-50%);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;width:min(680px,calc(100vw - 28px));padding:12px 14px;border:1px solid var(--line);border-radius:18px;background:var(--card);box-shadow:0 12px 38px #0003}.library-toolbar button{white-space:nowrap}.library-item{position:relative;display:inline-block;break-inside:avoid;vertical-align:top;width:max-content;max-width:100%}.posters .library-item{width:100%}.library-item .pick{display:none;position:absolute;z-index:3;top:7px;left:7px;width:21px;height:21px;accent-color:var(--accent);background:var(--card);box-shadow:0 1px 5px #0003;border-radius:50%}body.culture-selecting .library-item .pick{display:block}body.culture-selecting .library-item{outline:1px solid color-mix(in srgb,var(--accent) 45%,transparent);outline-offset:4px;border-radius:5px}body.culture-selecting .library-item .pst,body.culture-selecting .library-item .bk{cursor:pointer}.library-item .pst{width:100%}.library-item .bk{display:flex}.sort-control{max-width:190px}.search{margin-bottom:14px;max-width:420px}.search input{border-radius:30px;padding:10px 18px;background:var(--card)}
 [hidden]{display:none!important}
 .fold summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--accent)}
 .fold summary::-webkit-details-marker{display:none}.fold summary::after{content:'+';font-size:20px}.fold[open]>summary::after{content:'−'}
@@ -257,8 +257,9 @@ function gymBlock(){const w=gymWeek(weekStart(today())),did=((D.gym||{}).d||{})[
 let tab='today',calM=new Date(),gymM=new Date(),selDay=today();
 const filt={culture:'series',done:'week',showS:'All',showP:'All',bookS:'want',bookF:'All',cultureSort:'az',recipe:'All',wish:'All',me:'self'};
 const selectedCulture=new Set();
+let cultureSelectMode=false, culturePressTimer=null, culturePressTarget=null;
 const sortCulture=a=>a.slice().sort((x,y)=>{const c=norm(x.title).localeCompare(norm(y.title));return filt.cultureSort==='za'?-c:c});
-const cultureToolbar=()=>`<div class="library-toolbar"><div><b>${selectedCulture.size}</b> selected <button data-a="selectVisible">Select all visible</button> <button data-a="clearSelected">Clear</button></div><div><button data-a="bulkEdit" ${selectedCulture.size?'':'disabled'}>Edit selected</button> <button data-a="bulkDelete" ${selectedCulture.size?'':'disabled'}>Delete selected</button></div></div>`;
+const cultureToolbar=()=>cultureSelectMode?`<div class="library-toolbar"><div><b>${selectedCulture.size}</b> selected <button data-a="selectVisible">Select all</button> <button data-a="clearSelected">Cancel</button></div><div><button data-a="bulkEdit" ${selectedCulture.size?'':'disabled'}>Edit</button> <button data-a="bulkDelete" ${selectedCulture.size?'':'disabled'}>Delete</button></div></div>`:'';
 let gEvents=[],gState='idle',gKey='',calendars=null,diaryKey=null,diaryPlain={},diaryTimer=null;
 
 /* ---------- events & calendar ---------- */
@@ -402,7 +403,7 @@ const sa=(...v)=>`data-s="${esc(norm(v.filter(Boolean).join(' ')))}"`;
 const search=(k,label)=>`<div class="search"><input type="search" data-q="${k}" value="${esc(query[k]||'')}" placeholder="${label}" aria-label="${label}" autocomplete="off"></div><p class="empty nores" hidden>Nothing found.</p>`;
 function applySearch(){const i=$('#main [data-q]');if(!i)return;const q=norm(query[i.dataset.q]).trim();let n=0;const all=document.querySelectorAll('#main [data-s]');all.forEach(el=>{const ok=el.dataset.s.includes(q);el.hidden=!ok;if(ok)n++});$('#main .nores').hidden=!q||n>0}
 document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.q;if(k){query[k]=e.target.value;applySearch()}});
-document.addEventListener('change',e=>{if(e.target.matches('[data-culture-pick]')){const id=e.target.dataset.culturePick;e.target.checked?selectedCulture.add(id):selectedCulture.delete(id);const n=$('.library-toolbar b');if(n)n.textContent=selectedCulture.size;$('.library-toolbar [data-a="bulkEdit"]').disabled=!selectedCulture.size;$('.library-toolbar [data-a="bulkDelete"]').disabled=!selectedCulture.size}if(e.target.matches('[data-culture-sort]')){filt.cultureSort=e.target.value;render()}});
+document.addEventListener('change',e=>{if(e.target.matches('[data-culture-pick]')){const id=e.target.dataset.culturePick;e.target.checked?selectedCulture.add(id):selectedCulture.delete(id);render()}if(e.target.matches('[data-culture-sort]')){filt.cultureSort=e.target.value;render()}});
 const openSet=new Set();
 const fold=(id,head,body,cls='',attrs='')=>`<details class="fold ${cls}" data-fold="${esc(id)}" ${openSet.has(id)?'open':''} ${attrs}><summary>${head}</summary><div class="fold-body">${body}</div></details>`;
 document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.fold){if(d.open)openSet.add(d.dataset.fold);else openSet.delete(d.dataset.fold)}},true);
@@ -511,9 +512,9 @@ const F={
 /* ---------- actions ---------- */
 const A={
  selectVisible:()=>{document.querySelectorAll('#main [data-culture-pick]').forEach(x=>{if(!x.closest('[hidden]')&&!x.parentElement.querySelector('[data-s][hidden]'))selectedCulture.add(x.dataset.culturePick)});render()},
- clearSelected:()=>{selectedCulture.clear();render()},
- bulkDelete:()=>{if(!selectedCulture.size)return;if(!confirm('Delete '+selectedCulture.size+' selected items?'))return;const ids=new Set(selectedCulture),name=filt.culture==='books'?'books':'shows',old=(D[name]||{}).list||[];save(name,{...doc(name),list:old.filter(x=>!ids.has(x.id))});selectedCulture.clear();toast('Selected items deleted.')},
- bulkEdit:()=>{if(!selectedCulture.size)return;const isB=filt.culture==='books',ids=new Set(selectedCulture),fields=isB?[{k:'status',l:'Shelf',t:'select',o:[['want','Want to read'],['read','Read']]},{k:'format',l:'Where I have it',t:'select',o:[['','—'],...BOOKF]}]:[{k:'status',l:'Status',t:'select',o:SHOWST}];form('Edit selected items',fields,{},o=>{const name=isB?'books':'shows',old=(D[name]||{}).list||[];save(name,{...doc(name),list:old.map(x=>ids.has(x.id)?{...x,...o}:x)});selectedCulture.clear();toast('Selected items updated.')})},
+ clearSelected:()=>{selectedCulture.clear();cultureSelectMode=false;render()},
+ bulkDelete:()=>{if(!selectedCulture.size)return;if(!confirm('Delete '+selectedCulture.size+' selected items?'))return;const ids=new Set(selectedCulture),name=filt.culture==='books'?'books':'shows',old=(D[name]||{}).list||[];save(name,{...doc(name),list:old.filter(x=>!ids.has(x.id))});selectedCulture.clear();cultureSelectMode=false;render();toast('Selected items deleted.')},
+ bulkEdit:()=>{if(!selectedCulture.size)return;const isB=filt.culture==='books',ids=new Set(selectedCulture),fields=isB?[{k:'status',l:'Shelf',t:'select',o:[['want','Want to read'],['read','Read']]},{k:'format',l:'Where I have it',t:'select',o:[['','—'],...BOOKF]}]:[{k:'status',l:'Status',t:'select',o:SHOWST}];form('Edit selected items',fields,{},o=>{const name=isB?'books':'shows',old=(D[name]||{}).list||[];save(name,{...doc(name),list:old.map(x=>ids.has(x.id)?{...x,...o}:x)});selectedCulture.clear();cultureSelectMode=false;render();toast('Selected items updated.')})},
 
  openShow:id=>{const x=((D.shows||{}).list||[]).find(v=>v.id===id);if(!x)return;detail(x.title,coverOf(x),[[x.type,x.status,x.year].filter(Boolean),[x.genre].filter(Boolean),x.where?['Watch on '+x.where]:[],x.network?['Original network: '+x.network]:[],x.ep?['Stopped at '+x.ep]:[],x.score?[x.score+' / 10']:[]],x.synopsis,btn('editShow','Edit',id,'pri'))},
  openBook:id=>{const x=((D.books||{}).list||[]).find(v=>v.id===id);if(!x)return;detail(x.title,coverOf(x),[[x.author].filter(Boolean),[x.genre,x.year,x.pages&&x.pages+' pages'].filter(Boolean),[x.format,x.status==='read'?'Read':'Want to read'].filter(Boolean),x.score?[x.score+' / 10']:[]],x.synopsis,(x.status==='want'?btn('bookRead','Mark as read',id,'pri'):'')+btn('editBook','Edit',id))},
@@ -596,6 +597,12 @@ async function shareProgress(){
 }
 function textForm(k,title){form(title,[{k,l:title,t:'area',rows:8}],{[k]:D.me?.[k]},o=>save('me',{...doc('me'),[k]:o[k]}))}
 
+// Hold a cover to enter multi-select mode; in that mode taps toggle items instead of opening them.
+let cultureSuppressClick=false;
+document.addEventListener('pointerdown',e=>{const item=e.target.closest('.library-item .pst, .library-item .bk');if(!item||cultureSelectMode)return;culturePressTarget=item;clearTimeout(culturePressTimer);culturePressTimer=setTimeout(()=>{const wrap=item.closest('.library-item'),pick=wrap&&wrap.querySelector('[data-culture-pick]');if(!pick)return;cultureSelectMode=true;selectedCulture.add(pick.dataset.culturePick);cultureSuppressClick=true;render();},520)});
+['pointerup','pointercancel','pointerleave'].forEach(ev=>document.addEventListener(ev,()=>{clearTimeout(culturePressTimer);culturePressTimer=null}));
+document.addEventListener('click',e=>{const item=e.target.closest('.library-item .pst, .library-item .bk');if(cultureSuppressClick){cultureSuppressClick=false;e.preventDefault();e.stopImmediatePropagation();return}if(item&&cultureSelectMode){const pick=item.closest('.library-item').querySelector('[data-culture-pick]');if(pick){const id=pick.dataset.culturePick;selectedCulture.has(id)?selectedCulture.delete(id):selectedCulture.add(id);render()}e.preventDefault();e.stopImmediatePropagation();}},true);
+document.addEventListener('contextmenu',e=>{if(e.target.closest('.library-item .pst, .library-item .bk'))e.preventDefault()});
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el||!A[el.dataset.a])return;if(!owner&&el.dataset.a!=='gymMove')return;A[el.dataset.a](el.dataset.id,el)});
 document.addEventListener('submit',async e=>{if(e.target.id!=='unlock')return;e.preventDefault();const pw=e.target.elements.pw.value;try{const k=await derive(pw,unb(D.diaryMeta.salt));await unseal(k,D.diaryMeta.check);diaryKey=k;idle();render();decryptAll()}catch(x){toast('Wrong password.')}});
 
@@ -669,6 +676,7 @@ async function supaStart(){
 const TABS=[['today','Today'],['study','Agenda & Study'],['body','Body'],['home','Home'],['culture','Culture'],['wishlist','Wishlist'],['me','Me']];
 let shown='',entered='',enterT;
 function render(){
+  document.body.classList.toggle('culture-selecting',cultureSelectMode);
   if(owner===null)return;
   if(!owner)tab='body';
   $('#nav').innerHTML=TABS.filter(t=>owner||t[0]==='body').map(([k,l])=>`<a href="#${k}" class="${k===tab?'on':''}">${svg(ICON[k])}${l}</a>`).join('');
