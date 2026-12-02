@@ -295,7 +295,7 @@ function allEvents(){const mine=events(),ids=new Set(mine.map(e=>e.gid).filter(B
 const GC='Google Calendar';
 function gErr(e){const c=e&&e.code;return c==='missing_google_client_id'?'Add the Google OAuth Client ID as described in SETUP.md.':c==='server_not_connected'||c==='needs_reauth'?'Reconnect Google Calendar.':'Google Calendar did not respond. Check the OAuth setup and try again.'}
 async function loadGoogle(force){
-  if(!owner||(!mcp&&!gToken)||!D.settings?.calendarId)return;
+  if(!owner||!D.settings?.calendarId)return;
   const key=calId()+iso(new Date(calM.getFullYear(),calM.getMonth(),1));
   if(!force&&key===gKey)return;gKey=key;gState='loading';later();
   const now=today(),mStart=iso(new Date(calM.getFullYear(),calM.getMonth(),1)),mEnd=iso(new Date(calM.getFullYear(),calM.getMonth()+2,1));
