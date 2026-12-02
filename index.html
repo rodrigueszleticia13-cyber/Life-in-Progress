@@ -371,7 +371,13 @@ V.today=()=>{const q=quoteOfDay(),t=today(),ev=allEvents();
 V.study=()=>{const ev=allEvents(),byDay={};ev.forEach(e=>(byDay[e.date]=byDay[e.date]||[]).push(e));
   const subs=(D.study||{}).subjects||[],open=events().filter(e=>!e.done&&(e.type==='Assignment'||e.type==='Exam')).sort((a,b)=>a.date.localeCompare(b.date));
   const cal=monthHead(calM,'calMove')+monthGrid(calM,(d,i)=>`<button class="day ${d===today()?'today':''} ${d===selDay?'sel':''}" data-a="selDay" data-id="${d}">${i}${(byDay[d]||[]).slice(0,2).map(e=>`<span class="ev ${e.google?'g':''}">${esc(e.title)}</span>`).join('')}${(byDay[d]||[]).length>2?'<span class="sm">+'+((byDay[d]||[]).length-2)+'</span>':''}</button>`);
-  let g='<p class="sm">Google Calendar direct connection will be available...
+  
+let g=`<p class="sm">Connect your Google account to display your calendar events here.</p>
+<div class="chips">
+  ${btn('connectGoogle','Connect Google Calendar','','pri')}
+  ${btn('sync','Sync calendar')}
+</div>`;
+
   const semesters=[...new Set(subs.map(s=>s.semester||'Semester not assigned'))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
   const subjectCard=s=>{const grades=s.gradeItems||[],legacy=(s.grades||'').split(/[;\s]+/).map(num).filter(v=>v!==null),vals=grades.length?grades.map(x=>num(x.value)).filter(v=>v!==null):legacy,av=vals.length?r1(vals.reduce((a,b)=>a+b,0)/vals.length):null,mx=num(s.max);return `<article class="subject-card"><div class="head"><h3>${esc(s.name)}</h3>${btn('openSubject','Open subject',s.id,'pri')}</div><div class="sm">${esc(s.teacher||'')} ${s.schedule?'· '+esc(s.schedule):''}</div><div class="subject-meta"><span class="grade-pill">Average: ${av??'—'}</span><span class="grade-pill">Absences: ${s.abs||0}${mx!==null?' / '+mx:''}</span><span class="grade-pill">${grades.length||legacy.length} grades</span></div>${s.notes?`<p class="sm">${esc(s.notes)}</p>`:''}<div class="chips">${btn('openSubject','Activities · slides · notes',s.id)} ${btn('editSub','Edit subject',s.id)}</div></article>`};
   let semesterHtml;
