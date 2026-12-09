@@ -234,19 +234,31 @@ function subscribe(){
 
 /* ---------- dialog forms ---------- */
 function shrink(file,max=900){return new Promise((res,rej)=>{const img=new Image(),u=URL.createObjectURL(file);img.onload=()=>{let w=max,q=.8,out;do{const k=Math.min(1,w/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);out=c.toDataURL('image/jpeg',q);w*=.85;q-=.04}while(out.length>180000&&w>250);URL.revokeObjectURL(u);res(out)};img.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('image'))};img.src=u})}
+function setPhotoFile(input,file){
+  if(!input||!file||!file.type?.startsWith('image/'))return;
+  try{const dt=new DataTransfer();dt.items.add(file);input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}))}catch(e){console.warn('Could not attach pasted image',e);toast('This image could not be attached. Try dragging it into the image area.')}
+}
+function wirePhotoInputs(d){
+  const inputs=[...d.querySelectorAll('input[type="file"][accept="image/*"]')];let target=null;
+  if(!inputs.length)return;
+  const showPreview=input=>{const label=input.closest('label'),preview=label?.querySelector('.photo-preview'),hint=label?.querySelector('.photo-hint'),file=input.files?.[0];if(!preview)return;if(preview.dataset.url)URL.revokeObjectURL(preview.dataset.url);if(file){const url=URL.createObjectURL(file);preview.src=url;preview.dataset.url=url;preview.hidden=false;if(hint)hint.textContent='Image ready — paste another one or replace it';}else{preview.removeAttribute('src');preview.hidden=true;if(hint)hint.textContent='Click, drag an image here, or paste with ⌘V / Ctrl+V';}};
+  inputs.forEach(input=>{const label=input.closest('label');if(!label)return;label.addEventListener('click',()=>{target=input});input.addEventListener('focus',()=>{target=input});input.addEventListener('change',()=>showPreview(input));label.addEventListener('dragover',e=>{e.preventDefault();target=input;label.classList.add('photo-dragover')});label.addEventListener('dragleave',()=>label.classList.remove('photo-dragover'));label.addEventListener('drop',e=>{e.preventDefault();label.classList.remove('photo-dragover');target=input;const file=[...(e.dataTransfer?.files||[])].find(f=>f.type.startsWith('image/'));if(file)setPhotoFile(input,file)});});
+  d.addEventListener('paste',e=>{const item=[...(e.clipboardData?.items||[])].find(x=>x.type.startsWith('image/'));if(!item)return;const file=item.getAsFile();const dest=target?.isConnected?target:(inputs.length===1?inputs[0]:inputs.find(x=>!x.files?.length));if(!file||!dest)return;e.preventDefault();setPhotoFile(dest,file)});
+}
 function form(title,fields,vals,onSave,onDelete){
   const d=$('#dlg');
   const h=fields.map(f=>{const v=vals[f.k]??f.d??'';const a=`name="${f.k}" ${f.req?'required':''}`;
     if(f.t==='area')return `<label>${f.l}<textarea ${a} rows="${f.rows||4}">${esc(v)}</textarea></label>`;
     if(f.t==='select')return `<label>${f.l}<select ${a}>${f.o.map(o=>{const [val,lab]=Array.isArray(o)?o:[o,o];return `<option value="${esc(val)}" ${String(val)===String(v)?'selected':''}>${esc(lab)}</option>`}).join('')}</select></label>`;
     if(f.t==='check')return `<label class="ck"><input type="checkbox" ${a} ${v?'checked':''}>${f.l}</label>`;
-    if(f.t==='photo')return `<label>${f.l}<input type="file" accept="image/*" name="${f.k}"></label>`;
+    if(f.t==='photo')return `<label class="photo-drop">${f.l}<input type="file" accept="image/*" name="${f.k}"><small class="photo-hint" style="display:block;opacity:.72;margin-top:6px">Click, drag an image here, or paste with ⌘V / Ctrl+V</small><img class="photo-preview" alt="Image preview" hidden style="max-width:150px;max-height:190px;object-fit:contain;margin-top:8px;border-radius:8px"></label>`;
     if(f.t==='file')return `<label>${f.l}<input type="file" accept="${f.accept||'*/*'}" name="${f.k}"></label>`;
     if(f.t==='hidden')return `<input type="hidden" name="${f.k}" value="${esc(v)}">`;
     if(f.t==='find')return window.claude?'':`<div class="finder"><button type="button" class="fbtn">Find cover &amp; info</button><div class="fres" aria-live="polite"></div></div>`;
     return `<label>${f.l}<input ${a} type="${f.t||'text'}" value="${esc(v)}" ${f.t==='number'?`step="any" min="0" ${f.max?`max="${f.max}"`:''}`:''}></label>`}).join('');
   d.innerHTML=`<h3>${esc(title)}</h3><form>${h}<div class="actions">${onDelete?'<button type="button" class="del">Delete</button>':''}<button type="button" class="x">Cancel</button><button class="pri">Save</button></div></form>`;
   d.querySelector('.x').onclick=()=>d.close();
+  wirePhotoInputs(d);
   const fb=d.querySelector('.fbtn');if(fb)fb.onclick=async()=>{const el=d.querySelector('form').elements,g=n=>el.namedItem(n),q=g('title').value.trim(),box=d.querySelector('.fres');if(!q){box.textContent='Type the title first.';return}box.textContent='Searching…';const r=await lookup(g('type')?g('type').value:'Book',q,g('author')?g('author').value.trim():'');if(!r.length){box.textContent='No catalogue match. Try the author’s full name, or upload the Kindle cover image below.';return}
     box.innerHTML=r.map((x,i)=>`<button type="button" class="res" data-i="${i}">${x.cover?`<img src="${esc(x.cover)}" alt="">`:''}<span>${esc(x.title)}<small>${esc([x.author,x.year].filter(Boolean).join(' · '))}</small></span></button>`).join('');
     box.onclick=ev=>{const b=ev.target.closest('.res');if(!b)return;const x=r[b.dataset.i];['title',...FILL].forEach(k=>{const i=g(k);if(i&&x[k]!==undefined&&x[k]!=='')i.value=String(x[k])});box.textContent='Selected: '+x.title}};
