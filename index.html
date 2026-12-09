@@ -608,8 +608,12 @@ async function importList(kind){
       const seen=new Set((((D[kind]||{}).list)||[]).map(x=>norm(x.title)));
       await Promise.all(Array.from({length:4},async()=>{while(i<rows.length){const k=i++,[t,a,b]=rows[k];
         try{if(t&&!seen.has(norm(t))){seen.add(norm(t));const r=(await lookup(isB?'Book':type,t,isB?a:''))[0]||{};
-          const it={id:uid(),title:t,status:o.status};if(isB){it.format=o.format||''}else it.type=type;
-          FILL.forEach(x=>{if(r[x])it[x]=String(r[x])});if(r.title&&norm(r.title).includes(norm(t)))it.title=r.title;
+          const it={id:uid(),title:t,status:o.status};if(isB){it.format=o.format||'';if(a)it.author=a}else it.type=type;
+          FILL.forEach(x=>{if(r[x])it[x]=String(r[x])});
+          // The imported list is the source of truth for the user's title and author.
+          // Catalogue results may enrich missing metadata, but must never erase the supplied author.
+          if(isB&&a)it.author=a;
+          if(isB&&!it.author&&r.author)it.author=String(r.author);
           const sc=num(isB?b:a);if(sc!==null)it.score=String(sc);res[k]=it}}catch(e){console.error(e)}
         toast('Importing '+(++n)+' of '+rows.length+'…')}}));
       const add=res.filter(Boolean);save(kind,{...doc(kind),list:[...(((D[kind]||{}).list)||[]),...add]});
